@@ -1,0 +1,33 @@
+#!/bin/sh
+# Adds a DCO sign-off for the committer's configured identity, if missing.
+# Enable once per clone: git config core.hooksPath .githooks
+#
+# $1: message file. $2: message source (message, template, merge, squash,
+# commit, or empty). $3: commit id, when amending.
+set -eu
+
+msg_file=$1
+source=${2-}
+
+case $source in
+merge | squash) exit 0 ;;
+esac
+
+name=$(git config user.name || true)
+email=$(git config user.email || true)
+if [ -z "$name" ] || [ -z "$email" ]; then
+	echo "prepare-commit-msg: set git config user.name and user.email to sign off" >&2
+	exit 1
+fi
+
+trailer="Signed-off-by: $name <$email>"
+
+# Idempotent: the exact line already present means nothing to do.
+if grep -qxF "$trailer" "$msg_file"; then
+	exit 0
+fi
+
+# interpret-trailers places the line in the trailer block, before any
+# comment lines and the scissors line of a verbose commit.
+git interpret-trailers --in-place --if-exists addIfDifferent \
+	--trailer "$trailer" "$msg_file"
