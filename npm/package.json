@@ -1,0 +1,23 @@
+{
+  "name": "ocelia",
+  "version": "0.0.0",
+  "description": "On-device vision and semantic-search engine for photo libraries. Name reserved; nothing is built yet.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/visualcommons/ocelia.git"
+  },
+  "homepage": "https://github.com/visualcommons/ocelia",
+  "keywords": [
+    "vision",
+    "embedding",
+    "photos",
+    "search",
+    "on-device"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ]
+}

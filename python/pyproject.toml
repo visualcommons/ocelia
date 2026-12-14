@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ocelia"
+version = "0.0.0"
+description = "On-device vision and semantic-search engine for photo libraries. Name reserved; nothing is built yet."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.10"
+classifiers = [
+  "Development Status :: 1 - Planning",
+  "Topic :: Scientific/Engineering :: Image Recognition",
+]
+
+[project.urls]
+Repository = "https://github.com/visualcommons/ocelia"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ocelia"]
