@@ -1,0 +1,12 @@
+[package]
+name = "ocelia-runtime"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Runtime for Ocelia: loads released ONNX weights and runs the backbone and heads. Name reserved; nothing is built yet."
+license = "Apache-2.0"
+repository = "https://github.com/visualcommons/ocelia"
+readme = "README.md"
+keywords = ["vision", "onnx", "inference", "photos", "on-device"]
+categories = ["computer-vision", "multimedia::images"]
+include = ["src/**", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]

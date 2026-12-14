@@ -1,0 +1,12 @@
+[package]
+name = "ocelia"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.80"
+description = "On-device vision and semantic-search engine for photo libraries. Name reserved; nothing is built yet."
+license = "Apache-2.0"
+repository = "https://github.com/visualcommons/ocelia"
+readme = "README.md"
+keywords = ["vision", "embedding", "photos", "search", "on-device"]
+categories = ["computer-vision", "multimedia::images"]
+include = ["src/**", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
