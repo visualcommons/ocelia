@@ -1,0 +1,18 @@
+Ocelia
+Copyright 2026 The Ocelia Authors
+
+This product includes software and model weights developed by the Ocelia
+project (https://github.com/visualcommons/ocelia).
+
+Licensed under the Apache License, Version 2.0. You may not use this work
+except in compliance with the License. A copy is in the LICENSE file.
+
+Model weights released by this project are also licensed under the Apache
+License, Version 2.0. Each weight release has a release manifest that names
+its training datasets, their licences and the teacher models it was distilled
+from. Datasets under attribution licences are credited below, per release.
+
+Third-party attributions
+------------------------
+
+None yet. No weights have been released.
