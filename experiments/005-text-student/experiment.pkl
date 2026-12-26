@@ -1,0 +1,43 @@
+amends "../Experiment.pkl"
+
+import "../Sources.pkl"
+
+title = "005: Can a 50 MB text model stand in for its teacher in 12 languages?"
+
+context {
+  question = "How much of the teacher's search quality survives in a text model small enough to ship, trained from random weights on openly licensed text?"
+  why = """
+    Every search runs the text model on the user's device, so it has to be downloaded. The teacher chosen in experiment 001 is far too large, and its training data is not openly licensed. A model trained from scratch to copy its outputs solves both, if it is good enough. This is the largest known risk to the 150 MB download target.
+    """
+  hypothesis = """
+    The student reaches at least 80% of the teacher's nDCG@10 on the mean. It falls furthest behind in the languages with the least human-written training text, Hindi and Korean.
+    """
+}
+
+method {
+  models {
+    Sources.siglip2_so400m
+  }
+  data {
+    Sources.pd12m
+    Sources.localized_narratives
+    Sources.tatoeba_sentences
+    Sources.tatoeba_links
+    Sources.xm3600_captions
+    Sources.xm3600_images
+  }
+  steps {
+    "Build the model in the shape that won experiment 004, with random weights."
+    "Train it on the text of experiment 003, with an equal share from each of 13 locales. Given a text in any locale, it must produce the vector the teacher gives the English source."
+    "Follow progress on the tuning photos only."
+    "Round the finished weights to 8 bits, as they would ship."
+    "Search the reporting photos with the student's queries. The photo vectors are the teacher's own, so the text model is the only thing that differs."
+  }
+  metric = "nDCG@10 per locale, then the mean over 12 locales with equal weight. “Share” is the student's score divided by the teacher's."
+  success = "The 8-bit student reaches 80% of the teacher's mean, and weights and tokenizer together stay under 50 MB. The 80% is our own bar, chosen before the run. No user test stands behind it."
+}
+
+reproduce {
+  command = "uv run --project python --group lab python experiments/005-text-student/run.py siglip2_so400m <vocabulary> <layers> <steps>"
+  seed = 1
+}
