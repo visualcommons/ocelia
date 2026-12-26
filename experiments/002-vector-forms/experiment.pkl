@@ -34,6 +34,21 @@ method {
   success = "The 8-bit form loses under 0.002 nDCG@10 in every locale, and the two-stage form loses under 0.01."
 }
 
+results {
+  finding = """
+    8-bit vectors are safe: the largest loss in any locale is 0.0015 nDCG@10. They take a quarter of the space. Single bits alone lose 0.06 to 0.08 on the mean and up to 0.10 in one locale. Reordering their best 100 with 8-bit vectors brings all of it back. The hypothesis holds.
+
+    The two-stage form even scores slightly above full precision, which rounding cannot explain. The 1-bit search subtracts the average query first, and that step helps by itself. Experiment 007 tests it.
+    """
+  decision = """
+    Store photo vectors as 8-bit integers. Add single bits only if scanning 8-bit vectors proves too slow, because they add an eighth to the size rather than save space.
+    """
+  limits {
+    "The library has 2,433 photos. The best 100 by single bits are then 4% of it. In a library of 100,000 they would be 0.1%, and the first stage could miss more."
+    "Speed was not measured."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/002-vector-forms/run.py"
   seed = 1

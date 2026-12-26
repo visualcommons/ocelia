@@ -1,0 +1,83 @@
+{
+ "commit": "00e456b3348c",
+ "machine": "AMD Ryzen 7 7800X3D 8-Core Processor, AMD Radeon RX 7900 XT, Linux",
+ "tables": [
+  {
+   "title": "Search quality by stored form",
+   "columns": [
+    "Model",
+    "Form",
+    "Bytes per photo",
+    "Per 100,000 photos",
+    "nDCG@10",
+    "Largest loss in one locale"
+   ],
+   "rows": [
+    [
+     "SigLIP 2 B/16",
+     "f32",
+     "3,072",
+     "307 MB",
+     "0.7210",
+     ""
+    ],
+    [
+     "SigLIP 2 B/16",
+     "int8",
+     "768",
+     "77 MB",
+     "0.7205",
+     "ko -0.002 [-0.003, -0.000]"
+    ],
+    [
+     "SigLIP 2 B/16",
+     "binary",
+     "96",
+     "10 MB",
+     "0.6414",
+     "en -0.103 [-0.110, -0.095]"
+    ],
+    [
+     "SigLIP 2 B/16",
+     "binary, then int8",
+     "864",
+     "86 MB",
+     "0.7226",
+     "fr -0.002 [-0.004, -0.001]"
+    ],
+    [
+     "SigLIP 2 So400m/14",
+     "f32",
+     "4,608",
+     "461 MB",
+     "0.7661",
+     ""
+    ],
+    [
+     "SigLIP 2 So400m/14",
+     "int8",
+     "1,152",
+     "115 MB",
+     "0.7663",
+     "ja -0.001 [-0.002, 0.000]"
+    ],
+    [
+     "SigLIP 2 So400m/14",
+     "binary",
+     "144",
+     "14 MB",
+     "0.7041",
+     "en -0.086 [-0.093, -0.079]"
+    ],
+    [
+     "SigLIP 2 So400m/14",
+     "binary, then int8",
+     "1,296",
+     "130 MB",
+     "0.7697",
+     "en -0.002 [-0.003, -0.000]"
+    ]
+   ]
+  }
+ ]
+}
