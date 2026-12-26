@@ -38,6 +38,21 @@ method {
   success = "The average per language gains at least 0.01 on the mean for every model, and no locale's paired difference lies wholly below zero."
 }
 
+results {
+  finding = """
+    It works for both SigLIP 2 models and not for LAION, so the bar set beforehand is missed. With an average per language, SigLIP 2 So400m rises from 0.766 to 0.794. Hindi, Japanese and Chinese gain most.
+
+    The gain comes from language, not from the style of captions: an average of everyday sentences keeps nearly all of it (0.793). One average for all languages keeps little, and one from English captions does harm. SigLIP 2 seems to place each language slightly apart from the others, and subtracting removes that offset. English loses a little with everyday sentences, by 0.006.
+    """
+  decision = """
+    Do not build this into Ocelia yet. The text student of experiment 005 is trained to give every language the vector of its English source, which should remove the same offset without an extra step. If it does not, use a per-language average for every language except English.
+    """
+  limits {
+    "The app would have to know the language of a query. Two-word queries make that hard to detect."
+    "All queries here are full descriptions, not the short ones people type."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/007-average-query/run.py"
   seed = 1

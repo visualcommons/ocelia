@@ -40,6 +40,23 @@ method {
   success = "The chosen translation beats the best single translator in at least 6 of 11 locales, with a 95% interval above zero. Dropped translations score lower than kept ones in every locale."
 }
 
+results {
+  finding = """
+    The hypothesis is wrong. Choosing by agreement beat the best single translator in none of 11 locales and was clearly worse in five. One translator is simply the strongest in most languages, usually MADLAD, and voting replaces its good work with weaker versions.
+
+    Using the other two only as a check works better. It matches the best single translator: slightly better in Hindi and Korean, slightly worse in Arabic, and no clear difference elsewhere. What the check drops is worse than what it keeps in all nine locales where it dropped any of the test sentences.
+    """
+  decision = """
+    The corpus uses Qwen for Chinese and MADLAD elsewhere, checked by the other two. That gives about 32,500 captions per locale. Next time, one strong translator and one fast checker should be enough: the third added hours of work and little quality.
+    """
+  limits {
+    "The best translator per locale was picked on the same 300 sentences that score it, which flatters it a little."
+    "Tatoeba is public, so the translators may have seen these sentences in training."
+    "Only 37 of 3,300 test sentences were dropped, so the kept and dropped scores are a rough comparison. Read by hand, many dropped captions were fine."
+    "Tatoeba sentences are everyday talk. Quality on photo captions was not measured."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/003-caption-corpus/run.py translate <madlad|m2m100|qwen3_4b> <minutes>, then judge"
   seed = 1
