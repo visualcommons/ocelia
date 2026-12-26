@@ -14,7 +14,7 @@ The text model may take about 50 MB (docs/budgets.md). Its table of word pieces 
 
 1. Train both vocabularies on the same text, with an equal share from each locale.
 2. Build two models of about 46 MB: 64,000 pieces with 12 layers, and 32,000 pieces with 19 layers. Both start from random weights.
-3. Train each for the same number of steps to copy the teacher: given a text in any locale, produce the vector the teacher gives its English source.
+3. Train each for 15,000 steps of 1,024 texts to copy the teacher: given a text in any locale, produce the vector the teacher gives its English source.
 4. Round the weights to 8 bits, as they would ship, and search the tuning photos of Crossmodal-3600. The reporting photos stay unused.
 
 **Metric.** nDCG@10 per locale, then the mean over 12 locales with equal weight.
@@ -40,4 +40,4 @@ Not run yet.
 
 ## Reproduce
 
-`uv run --project python --group lab python experiments/004-vocabulary/run.py siglip2_so400m <steps>` with seed 1.
+`uv run --project python --group lab python experiments/004-vocabulary/run.py siglip2_so400m 15000` with seed 1.

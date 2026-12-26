@@ -11,7 +11,7 @@ from torch import nn
 
 MAX_TOKENS = 64
 PAD = 0
-CHUNKS = 4  # Parts of a training batch, each padded to its own longest text.
+CHUNKS = 8  # Parts of a training batch, each padded to its own longest text.
 
 
 class TextStudent(nn.Module):

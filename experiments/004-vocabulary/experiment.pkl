@@ -29,7 +29,7 @@ method {
   steps {
     "Train both vocabularies on the same text, with an equal share from each locale."
     "Build two models of about 46 MB: 64,000 pieces with 12 layers, and 32,000 pieces with 19 layers. Both start from random weights."
-    "Train each for the same number of steps to copy the teacher: given a text in any locale, produce the vector the teacher gives its English source."
+    "Train each for 15,000 steps of 1,024 texts to copy the teacher: given a text in any locale, produce the vector the teacher gives its English source."
     "Round the weights to 8 bits, as they would ship, and search the tuning photos of Crossmodal-3600. The reporting photos stay unused."
   }
   metric = "nDCG@10 per locale, then the mean over 12 locales with equal weight."
@@ -37,6 +37,6 @@ method {
 }
 
 reproduce {
-  command = "uv run --project python --group lab python experiments/004-vocabulary/run.py siglip2_so400m <steps>"
+  command = "uv run --project python --group lab python experiments/004-vocabulary/run.py siglip2_so400m 15000"
   seed = 1
 }
