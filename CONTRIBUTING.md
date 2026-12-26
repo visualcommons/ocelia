@@ -1,33 +1,39 @@
 # Contributing
 
-Ocelia is at the design stage. Issues and design discussion are the most useful contributions now.
-
-## Requirements
-
-- Git 2.41 or newer. The repository uses the SHA-256 object format, and older Git cannot clone it.
-- Every commit carries a Developer Certificate of Origin sign-off. A CI check fails a pull request with any commit that lacks one.
+Ocelia is at an early experimental stage. Issues, design discussion and native-language test queries are the most useful contributions now.
 
 ## Setup
+
+You need Git 2.54 or newer and [mise](https://mise.jdx.dev). The repository uses the SHA-256 object format.
 
 ```sh
 git clone https://github.com/visualcommons/ocelia.git
 cd ocelia
-git config core.hooksPath .githooks
+mise install
 ```
 
-The `prepare-commit-msg` hook then adds the sign-off for you:
+`mise install` provides the tools and installs the git hooks ([hk.pkl](hk.pkl)). They add your sign-off to every commit, require a [Conventional Commits](https://www.conventionalcommits.org) message, and run the tests before a push.
+
+Maintainers commit to `main`. Everyone else opens a pull request.
+
+## Sign-off
+
+Every commit carries a Developer Certificate of Origin sign-off that matches its author:
 
 ```
 Signed-off-by: Your Name <you@example.org>
 ```
 
-It uses `git config user.name` and `git config user.email`. It does nothing if that exact line is already present, and it skips merge and squash messages. Without the hook, use `git commit -s`.
+To fix the last commit: `git commit --amend --no-edit -s`. To fix a branch: `git rebase --signoff <base>`. CI checks pull requests and `main`.
 
-The sign-off must match the commit's author name and email. To fix the last commit: `git commit --amend --no-edit -s`. To fix a branch: `git rebase --signoff <base>`.
+A coding agent commits under the identity of the human directing it. Directing it is consent to the sign-off, and that human vouches for the work. See [AGENTS.md](AGENTS.md).
 
-## Coding agents
+## Extending the repository
 
-An agent commits under the identity of the human directing it, so the sign-off is that human's. The human reviews the work and vouches for it. See [AGENTS.md](AGENTS.md).
+- **Teacher or dataset:** add an entry with its licence, source and revision to `python/src/ocelia/data.py`. The code refuses a licence that is not permitted.
+- **Experiment:** copy the last `experiments/NNN-name/experiment.pkl`. Commit its context and method, run it, then commit the results, win or lose.
+- **Language:** add a row to [docs/search-quality.md](docs/search-quality.md#languages) and a query set.
+- **Crate:** add one when code needs it, not before.
 
 ## Data and weights
 

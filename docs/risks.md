@@ -64,7 +64,7 @@ Each risk below could stop Ocelia or make it unusable. Each has a mitigation. No
 
 **Mitigation.**
 
-- Distil from, or fine-tune, a teacher whose weight licence is permissive (no non-commercial, research-only, no-derivatives or use-restricted terms).
+- Distil from a teacher whose weight licence is permissive (no non-commercial, research-only, no-derivatives or use-restricted terms). Students start from random weights. No released weight starts from a teacher's, because most teachers were trained on data that would fail the licence rules.
 - Record each teacher, its weight licence and its own training data in the manifest. The teacher's data is recorded, not gated. The student's data is gated.
 - Size every experiment to a budget stated in its log entry before it runs.
 
@@ -77,7 +77,7 @@ Each risk below could stop Ocelia or make it unusable. Each has a mitigation. No
 - One preprocessing implementation, `ocelia-preprocess`, used by training through Python bindings and by inference in Rust. Its output is hashed in the known answers.
 - Metric code tested against hand-computed fixtures, including ties and empty sets.
 - Dataset splits fixed by hash and recorded. A test refuses overlap between training and evaluation sets.
-- An append-only experiment log. Every run states its hypothesis first, and a run that lost is kept.
+- Documented experiments in `experiments/`. Each states its hypothesis first, and one that lost is kept.
 - A sealed held-out set, used once per release decision.
 
 ## 8. The multilingual text tower dominates the download

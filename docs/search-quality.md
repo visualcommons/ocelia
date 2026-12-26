@@ -148,25 +148,9 @@ Exact scan is the default. An approximate index is admitted for a device class o
 
 The switch size is the smallest measured size where 1 holds. It is recorded per measured device and never guessed. The index is derived state. A host rebuilds it and never needs to sync it.
 
-## Experiment Log
+## Experiments
 
-One JSON document per run, append-only, in the repository. A published comparison cites run ids.
-
-| Field        | Content                                                                        |
-| ------------ | ------------------------------------------------------------------------------ |
-| `run_id`     | UUIDv7                                                                         |
-| `hypothesis` | One sentence, written before the run                                           |
-| `code`       | Commit, build flags                                                            |
-| `system`     | Mode, strategy, release manifest hash, preprocessing version, vector form, fusion constants |
-| `data`       | Set name, version, SHA-256, judgment version, licence                          |
-| `device`     | Model, OS build, power and thermal state at start, execution provider          |
-| `seed`       | Every seed                                                                     |
-| `baseline`   | `run_id`                                                                       |
-| `results`    | Every metric, by mode and locale, with intervals                               |
-| `unjudged`   | Share in the top 10, by locale                                                 |
-| `decision`   | Adopt, reject or repeat, with a reason                                         |
-
-A run that failed or lost is kept. A run on the held-out set names the decision it served.
+Each comparison is one experiment in [`experiments/`](../experiments), a Pkl file that amends `Experiment.pkl` and reads as context, method and results. Context and method, including the hypothesis, are committed before the run. The runner writes the figures, so none is copied by hand. An experiment that failed or lost is kept. One that uses the held-out set names the decision it served.
 
 ## Validation
 

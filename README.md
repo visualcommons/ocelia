@@ -2,7 +2,7 @@
 
 Ocelia is an on-device vision and semantic-search engine for photo libraries. It is one shared backbone with several heads, plus a small set of pure functions over their outputs. Code and released weights are Apache-2.0, and every weight's training data is licence-clean and recorded.
 
-**Status: nothing is built.** No model is trained, chosen or measured. This repository holds the design, the licence and the release rules. Every claim below is a plan.
+**Status: early experiments.** No model is released and none of the API below exists. What has been measured is in [experiments/](experiments). Every other claim below is a plan.
 
 ## What it is
 
@@ -107,6 +107,7 @@ Bit-exact results across x86 and ARM are a hypothesis. See [docs/risks.md](docs/
 - [docs/search-quality.md](docs/search-quality.md): how retrieval quality is measured, across languages.
 - [docs/runtime-and-pipelines.md](docs/runtime-and-pipelines.md): the runtime, batching, versioning, tiers and what a host must do.
 - [docs/release-manifest.md](docs/release-manifest.md): the per-release manifest.
+- [docs/budgets.md](docs/budgets.md): where each size number comes from.
 - [docs/research-brief.md](docs/research-brief.md): how the first backbone and text tower are chosen.
 
 ## Using Ocelia
