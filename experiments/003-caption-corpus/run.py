@@ -1,6 +1,6 @@
 """Experiment 003. See experiment.pkl for what it asks and how.
 
-`translate <model> <minutes>` once per translator, then `judge`.
+`translate <model> <minutes> [last shard]` once per translator, then `judge`.
 """
 
 import json
@@ -43,13 +43,13 @@ def jobs(shard: int, sentences: list[str]) -> dict[str, list[str]]:
     return out
 
 
-def run_translator(name: str, minutes: float) -> None:
+def run_translator(name: str, minutes: float, last: int | None = None) -> None:
     sentences = corpus.english(SENTENCES)
     model = translate.TRANSLATORS[name]()
     folder = FOLDER / name
     folder.mkdir(parents=True, exist_ok=True)
     start = time.time()
-    for shard in range(-1, len(sentences) // SHARD):
+    for shard in range(-1, len(sentences) // SHARD if last is None else last + 1):
         path = folder / f"{shard}.json"
         if path.exists():
             continue
@@ -165,6 +165,6 @@ def judge() -> None:
 
 
 if sys.argv[1] == "translate":
-    run_translator(sys.argv[2], float(sys.argv[3]))
+    run_translator(sys.argv[2], float(sys.argv[3]), *map(int, sys.argv[4:]))
 else:
     judge()
