@@ -1,2 +1,5 @@
 /target
 /python/dist/
+__pycache__/
+.venv/
+*.so

@@ -1,0 +1,9 @@
+[package]
+name = "ocelia-preprocess"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.80"
+description = "Turns RGB8 frames into model input for Ocelia: resize, crop and normalise."
+license = "Apache-2.0"
+repository = "https://github.com/visualcommons/ocelia"
+publish = false

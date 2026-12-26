@@ -1,0 +1,21 @@
+[package]
+name = "ocelia-py"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.92"
+description = "Python bindings for Ocelia's training and evaluation. Not published."
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "ocelia_native"
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+gamut-core = "4"
+gamut-jpeg = "1"
+numpy = "0.30.0"
+ocelia-preprocess = { path = "../ocelia-preprocess" }
+pyo3 = { version = "0.30.1", features = ["extension-module", "abi3-py312"] }

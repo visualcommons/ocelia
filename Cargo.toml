@@ -1,3 +1,3 @@
 [workspace]
 resolver = "2"
-members = ["crates/ocelia", "crates/ocelia-runtime"]
+members = ["crates/ocelia", "crates/ocelia-preprocess", "crates/ocelia-py", "crates/ocelia-runtime"]
