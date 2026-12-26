@@ -93,11 +93,22 @@ TRANSLATORS = {"madlad": Madlad, "m2m100": M2m100, "qwen3_4b": Qwen}
 @torch.inference_mode()
 def translate(translator, texts: list[str], locale: str, batch: int) -> list[str]:
     """Translates in order of length, so that batches carry little padding."""
+
+    def run(chosen):
+        try:
+            return translator([texts[i] for i in chosen], locale)
+        except torch.OutOfMemoryError:
+            if len(chosen) == 1:
+                raise
+        torch.cuda.empty_cache()
+        half = len(chosen) // 2
+        return run(chosen[:half]) + run(chosen[half:])
+
     order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
     out = [""] * len(texts)
     for start in range(0, len(order), batch):
         chosen = order[start : start + batch]
-        for i, text in zip(chosen, translator([texts[i] for i in chosen], locale), strict=True):
+        for i, text in zip(chosen, run(chosen), strict=True):
             out[i] = " ".join(text.split())
     return out
 

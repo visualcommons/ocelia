@@ -14,16 +14,15 @@ TATOEBA_CAP = 100_000  # Pairs per locale, so that a few large locales do not fi
 def rows(filtered: bool = True) -> dict[str, list[tuple[str, str]]]:
     """(English source, text) pairs per locale, from captions and Tatoeba.
 
-    With `filtered` false, captions are the first translator's output, unchecked.
+    English has every caption sentence, translated or not. With `filtered` false, captions are the first translator's output, unchecked.
     """
     import opencc
 
     out = {locale: [] for locale in LOCALES}
-    english = {}
+    english = dict.fromkeys(corpus.english(1_000_000))
     with (corpus.FOLDER / "captions.jsonl").open() as lines:
         for line in lines:
             locale, source, chosen, kept, first = json.loads(line)
-            english[source] = None
             if not filtered:
                 out[locale].append((source, first))
             elif kept:

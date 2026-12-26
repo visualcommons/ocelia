@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-pytest.importorskip("torch")
+torch = pytest.importorskip("torch")
 from ocelia import translate
 
 UP, RIGHT = np.array([0.0, 1.0]), np.array([1.0, 0.0])
@@ -46,3 +46,13 @@ def test_an_untranslated_copy_is_ignored():
 )
 def test_is_translated(text, locale, want):
     assert translate.is_translated("A red car on the road", text, locale) == want
+
+
+def test_a_batch_that_does_not_fit_is_split():
+    def translator(texts, locale):
+        if len(texts) > 2:
+            raise torch.OutOfMemoryError
+        return [t.upper() for t in texts]
+
+    texts = ["ccc", "a", "bb", "dddd", "e"]
+    assert translate.translate(translator, texts, "de", 5) == [t.upper() for t in texts]

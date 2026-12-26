@@ -18,7 +18,7 @@ EACH = 3  # Locales per caption sentence.
 SHARD = 11 * 128  # Sentences per file, so every locale gets the same number.
 HUMAN = 300  # Sentences per locale that also have a human translation.
 CALIBRATION = 2000
-BATCH = {"madlad": 192, "m2m100": 256, "qwen3_4b": 128}
+BATCH = {"madlad": 192, "m2m100": 384, "qwen3_4b": 112}
 TITLES = {"madlad": "MADLAD-400 3B", "m2m100": "M2M100 1.2B", "qwen3_4b": "Qwen3 4B"}
 FOLDER = corpus.FOLDER / "translations"
 
