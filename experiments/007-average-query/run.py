@@ -23,17 +23,17 @@ for name, title in MODELS.items():
     shared = np.mean(list(tuning.values()), axis=0)
     captions = encode.embed_texts(encode.load(name), english).mean(axis=0)
     averages = {
-        "None": lambda locale: 0,
-        "Per language": tuning.get,
-        "All languages": lambda locale: shared,
-        "English training captions": lambda locale: captions,
+        "None": dict.fromkeys(tuning, 0),
+        "Per language": tuning,
+        "All languages": dict.fromkeys(tuning, shared),
+        "English training captions": dict.fromkeys(tuning, captions),
     }
     scores = {}
     for form, average in averages.items():
         scores[form] = {}
         for locale, language in data.LOCALES.items():
             queries, images, target = experiment.subset(vectors, language, keep)
-            result = experiment.score(queries - average(locale), images, target)
+            result = experiment.score(queries - average[locale], images, target)
             scores[form][locale] = result["nDCG@10"]
         delta = {loc: v - scores["None"][loc] for loc, v in scores[form].items()}
         worst = min(delta, key=lambda loc: delta[loc].mean())
