@@ -36,6 +36,20 @@ method {
   success = "The 32,000-piece model's mean is not lower, and no locale's paired difference lies wholly below -0.01."
 }
 
+results {
+  finding = """
+    The hypothesis is wrong. The larger vocabulary scores 0.702 against 0.672, at the same size. It is ahead in all 12 locales, and clearly so in every one but Japanese. The smaller vocabulary also needs more pieces for the same caption in every language, so the model has more to read.
+    """
+  decision = """
+    Experiment 005 trains the model with 64,000 pieces and 12 layers. Together with its 1.5 MB tokenizer it takes 48.4 MB, within the 50 MB budget.
+    """
+  limits {
+    "Both models were still improving slowly when training stopped, and deeper models can need longer. A much longer run could narrow the gap."
+    "Each model was trained once, with one learning rate. The intervals cover the choice of photos, not the luck of a training run."
+    "Vocabularies above 64,000 pieces were not tried."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/004-vocabulary/run.py siglip2_so400m 15000"
   seed = 1
