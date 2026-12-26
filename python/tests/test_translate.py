@@ -41,6 +41,12 @@ def test_an_untranslated_copy_is_ignored():
         ("道路上的一辆红色汽车", "zh-Hans", True),
         ("道路の上の赤い車", "zh-Hans", False),
         ("A red car on the road", "ja", False),
+        ("سيارة حمراء على الطريق", "ar", True),
+        ("سASH أحمر على الطريق", "ar", False),
+        ("سيارة 道路 حمراء على الطريق", "ar", False),
+        ("赤いTシャツ", "ja", True),
+        ("道路の両側の木々", "ja", True),
+        ("Красная BMW на дороге", "ru", True),
         ("", "ru", False),
     ],
 )

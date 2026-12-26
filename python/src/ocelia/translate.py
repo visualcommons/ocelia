@@ -1,6 +1,7 @@
 """Three independent translators from English, and the filter that compares them."""
 
 import re
+import unicodedata
 
 import numpy as np
 import torch
@@ -149,10 +150,10 @@ class Labse:
 _SCRIPTS = {
     "ar": r"[\u0600-\u06ff]",
     "hi": r"[\u0900-\u097f]",
-    "ja": r"[\u3040-\u30ff\u4e00-\u9fff]",
+    "ja": r"[\u3005\u3040-\u30ff\u4e00-\u9fff]",
     "ko": r"[\uac00-\ud7af]",
     "ru": r"[\u0400-\u04ff]",
-    "zh-Hans": r"[\u4e00-\u9fff]",
+    "zh-Hans": r"[\u3005\u4e00-\u9fff]",
 }
 
 
@@ -165,9 +166,15 @@ def is_translated(source: str, text: str, locale: str) -> bool:
     if not letters or len(text) > 3 * len(source) + 20:
         return False
     if locale in _SCRIPTS:
-        native = len(re.findall(_SCRIPTS[locale], text))
-        kana = locale != "zh-Hans" or not re.search(r"[\u3040-\u30ff]", text)
-        return native >= 0.5 * len(letters) and kana
+        native = [c for c in letters if re.match(_SCRIPTS[locale], c)]
+        # Latin names are fine inside any script. A third script is not.
+        foreign = any(c not in native and "LATIN" not in unicodedata.name(c, "") for c in letters)
+        # Japanese, Korean and Chinese write Latin letters into words, as in Tシャツ.
+        spaced = locale in ("ar", "hi", "ru")
+        mixed = spaced and re.search(
+            rf"[a-zA-Z]{_SCRIPTS[locale]}|{_SCRIPTS[locale]}[a-zA-Z]", text
+        )
+        return len(native) >= 0.5 * len(letters) and not foreign and not mixed
     words = text.lower().split()
     return sum(w in set(source.lower().split()) for w in words) <= 0.5 * len(words)
 
