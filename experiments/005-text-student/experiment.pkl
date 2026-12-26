@@ -27,8 +27,8 @@ method {
     Sources.xm3600_images
   }
   steps {
-    "Build the model in the shape that won experiment 004, with random weights."
-    "Train it on the text of experiment 003, with an equal share from each of 13 locales. Given a text in any locale, it must produce the vector the teacher gives the English source."
+    "Build the model in the shape that won experiment 004, 64,000 word pieces and 12 layers, with random weights."
+    "Train it for 120,000 steps of 1,024 texts on the text of experiment 003, with an equal share from each of 13 locales. Given a text in any locale, it must produce the vector the teacher gives the English source."
     "Follow progress on the tuning photos only."
     "Round the finished weights to 8 bits, as they would ship."
     "Search the reporting photos with the student's queries. The photo vectors are the teacher's own, so the text model is the only thing that differs."
@@ -38,6 +38,6 @@ method {
 }
 
 reproduce {
-  command = "uv run --project python --group lab python experiments/005-text-student/run.py siglip2_so400m <vocabulary> <layers> <steps>"
+  command = "uv run --project python --group lab python experiments/005-text-student/run.py siglip2_so400m 64000 12 120000"
   seed = 1
 }

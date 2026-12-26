@@ -12,8 +12,8 @@ Every search runs the text model on the user's device, so it has to be downloade
 
 ## Method
 
-1. Build the model in the shape that won experiment 004, with random weights.
-2. Train it on the text of experiment 003, with an equal share from each of 13 locales. Given a text in any locale, it must produce the vector the teacher gives the English source.
+1. Build the model in the shape that won experiment 004, 64,000 word pieces and 12 layers, with random weights.
+2. Train it for 120,000 steps of 1,024 texts on the text of experiment 003, with an equal share from each of 13 locales. Given a text in any locale, it must produce the vector the teacher gives the English source.
 3. Follow progress on the tuning photos only.
 4. Round the finished weights to 8 bits, as they would ship.
 5. Search the reporting photos with the student's queries. The photo vectors are the teacher's own, so the text model is the only thing that differs.
@@ -41,4 +41,4 @@ Not run yet.
 
 ## Reproduce
 
-`uv run --project python --group lab python experiments/005-text-student/run.py siglip2_so400m <vocabulary> <layers> <steps>` with seed 1.
+`uv run --project python --group lab python experiments/005-text-student/run.py siglip2_so400m 64000 12 120000` with seed 1.
