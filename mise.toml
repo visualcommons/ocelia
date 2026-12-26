@@ -17,6 +17,6 @@ description = "Lint and test everything"
 run = [
   "cargo clippy --workspace --all-targets -- -D warnings",
   "cargo test --workspace",
-  "uv run --project python ruff check python",
+  "uv run --project python ruff check python experiments",
   "uv run --project python pytest -q python/tests",
 ]

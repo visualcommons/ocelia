@@ -26,10 +26,10 @@ hooks {
         stage = "**/*.rs"
       }
       ["ruff"] {
-        glob = "python/**/*.py"
+        glob = List("python/**/*.py", "experiments/**/*.py")
         check = "uv run --project python ruff format --check {{files}}"
         fix = "uv run --project python ruff format {{files}}"
-        stage = "python/**/*.py"
+        stage = List("python/**/*.py", "experiments/**/*.py")
       }
       ["experiments"] {
         glob = "experiments/**"

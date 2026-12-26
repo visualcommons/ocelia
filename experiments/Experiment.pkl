@@ -1,0 +1,136 @@
+/// The shape of every experiment: context, method, results.
+///
+/// Commit `context` and `method` before the run. The run writes `results.json`,
+/// and `results` then explains what it means.
+/// `mise run experiments` checks each file and renders it to a README.md.
+@ModuleInfo { minPklVersion = "0.33.0" }
+module ocelia.Experiment
+
+import "pkl:json"
+
+typealias Text = String(!isBlank)
+
+/// Licences allowed for data and teachers. See docs/release-manifest.md.
+typealias Licence =
+  "Apache-2.0" | "MIT" | "CC0-1.0" | "CC-BY-2.0" | "CC-BY-2.0-FR" | "CC-BY-4.0" | "CDLA-Permissive-2.0"
+
+/// A model or dataset, pinned to exact bytes.
+class Source {
+  name: Text
+  url: Text
+  /// A commit id, or the SHA-256 of a downloaded file.
+  revision: String(matches(Regex("[0-9a-f]{40}|[0-9a-f]{64}")))
+  licence: Licence
+  /// What the source was itself trained on, as its authors state it. Models only.
+  trainedOn: Text?
+}
+
+class Context {
+  question: Text
+  /// Why the answer matters now, and which earlier experiment leads here.
+  why: Text
+  /// Written before the run.
+  hypothesis: Text
+}
+
+class Method {
+  models: Listing<Source>
+  data: Listing<Source>(!isEmpty)
+  steps: Listing<Text>(!isEmpty)
+  metric: Text
+  /// The outcome that would confirm the hypothesis.
+  success: Text
+}
+
+class Results {
+  finding: Text
+  decision: Text
+  limits: Listing<Text>
+}
+
+class Reproduce {
+  command: Text
+  seed: Int
+}
+
+title: Text
+context: Context
+method: Method
+/// Null until the experiment has run.
+results: Results?
+reproduce: Reproduce
+
+/// Written by the run: tables, the commit, and the machine.
+hidden measured = new json.Parser { useMapping = true }.parse(read?("results.json")?.text ?? "null")
+
+local function list(items) = items.toList().map((i) -> "- \(i)").join("\n")
+
+local function sources(items: Listing<Source>) =
+  items.toList().map((s) ->
+    "- [\(s.name)](\(s.url)), \(s.licence), revision `\(s.revision.take(12))`"
+      + (if (s.trainedOn == null) "" else ". Trained on \(s.trainedOn)")).join("\n")
+
+local function row(cells) = "| " + cells.toList().join(" | ") + " |"
+
+local function table(t) = """
+  **\(t["title"])**
+
+  \(row(t["columns"]))
+  \(row(t["columns"].toList().map((_) -> "---")))
+  \(t["rows"].toList().map((r) -> row(r)).join("\n"))
+  """
+
+local resultsText =
+  if (results == null || measured == null) "Not run yet."
+  else """
+    \(results.finding)
+
+    \(measured["tables"].toList().map((t) -> table(t)).join("\n\n"))
+
+    **Decision.** \(results.decision)
+
+    **Limits**
+
+    \(list(results.limits))
+    """
+
+local ran =
+  if (measured == null) ""
+  else "\n\nRan at commit `\(measured["commit"])` on \(measured["machine"])."
+
+output {
+  text = """
+    <!-- Generated from experiment.pkl by `mise run experiments`. -->
+
+    # \(title)
+
+    ## Context
+
+    **Question.** \(context.question)
+
+    \(context.why)
+
+    **Hypothesis.** \(context.hypothesis)
+
+    ## Method
+
+    \(method.steps.toList().mapIndexed((i, s) -> "\(i + 1). \(s)").join("\n"))
+
+    **Metric.** \(method.metric)
+
+    **Success.** \(method.success)
+
+    \(if (method.models.isEmpty) "" else "Models:\n\n\(sources(method.models))\n\n")Data:
+
+    \(sources(method.data))
+
+    ## Results
+
+    \(resultsText)
+
+    ## Reproduce
+
+    `\(reproduce.command)` with seed \(reproduce.seed).\(ran)
+
+    """
+}

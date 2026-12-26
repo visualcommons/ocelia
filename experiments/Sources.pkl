@@ -1,0 +1,62 @@
+/// Every model and dataset the experiments use. Python reads this list too.
+module ocelia.Sources
+
+import "Experiment.pkl"
+
+local function hf(repo: String, rev: String, terms: Experiment.Licence, data: String): Experiment.Source = new {
+  name = repo
+  url = "https://huggingface.co/\(repo)"
+  revision = rev
+  licence = terms
+  trainedOn = data
+}
+
+siglip2_b32 = hf("google/siglip2-base-patch32-256", "94dffa8cb1179de3e03f091dbc3917e5d5a9ae84", "Apache-2.0", "WebLI, licences unknown")
+siglip2_b16 = hf("google/siglip2-base-patch16-256", "3f9f96cb90da5dbc758b01813f2f6f1aee24c1ab", "Apache-2.0", "WebLI, licences unknown")
+siglip2_l16 = hf("google/siglip2-large-patch16-256", "787800c8990e6f058423089178e718139608408c", "Apache-2.0", "WebLI, licences unknown")
+siglip2_so400m = hf("google/siglip2-so400m-patch14-384", "e8e487298228002f3d8a82e0cd5c8ea9c567f57f", "Apache-2.0", "WebLI, licences unknown")
+siglip_b16_multilingual = hf("google/siglip-base-patch16-256-multilingual", "8952a4eafcde3cb7ab46b1dd629b33f8784ca9c6", "Apache-2.0", "WebLI, licences unknown")
+laion_xlmr_b32 = hf("laion/CLIP-ViT-B-32-xlm-roberta-base-laion5B-s13B-b90k", "506d40eb551f4801a1c27fc20a31c7b8f590deda", "MIT", "LAION-5B, licences unknown")
+
+xm3600_captions = new Experiment.Source {
+  name = "Crossmodal-3600 captions"
+  url = "https://google.github.io/crossmodal-3600/web-data/captions.zip"
+  revision = "7964f969d39319a96769499b199042015754f8d5607b6aad2d1c2c2e55f5e562"
+  licence = "CC-BY-4.0"
+}
+xm3600_images = new Experiment.Source {
+  name = "Crossmodal-3600 images"
+  url = "https://open-images-dataset.s3.amazonaws.com/crossmodal-3600/images.tgz"
+  revision = "ba57c58d7f7a35d95315157b609ca280d55ba10a107026f67d2e98371e221188"
+  licence = "CC-BY-2.0"
+}
+
+madlad = hf("google/madlad400-3b-mt", "fa184c675da0b5c9e1c8694fccd4e12e2d422094", "Apache-2.0", "MADLAD-400 web text, licences unknown")
+m2m100 = hf("facebook/m2m100_1.2B", "7b36184180524c1a1bbfa37f120a608046250b98", "MIT", "mined parallel web text, licences unknown")
+qwen3_4b = hf("Qwen/Qwen3-4B", "1cfa9a7208912126459214e8b04321603b3df60c", "Apache-2.0", "undisclosed text")
+labse = hf("sentence-transformers/LaBSE", "836121a0533e5664b21c7aacc5d22951f2b8b25b", "Apache-2.0", "web text and translation pairs, licences unknown")
+
+pd12m = new Experiment.Source {
+  name = "PD12M captions"
+  url = "https://huggingface.co/datasets/Spawning/PD12M"
+  revision = "867988b01138799b89d3ffdd5b4f7e1455951f32"
+  licence = "CDLA-Permissive-2.0"
+}
+localized_narratives = new Experiment.Source {
+  name = "Localized Narratives, Open Images part"
+  url = "https://storage.googleapis.com/localized-narratives/annotations/open_images_train_v6_captions.jsonl"
+  revision = "a3ad02e46a9916f3fa513a9bdf8eeb4e3d6e4d108688ac3a6d7440e80b917f92"
+  licence = "CC-BY-4.0"
+}
+tatoeba_sentences = new Experiment.Source {
+  name = "Tatoeba sentences"
+  url = "https://downloads.tatoeba.org/exports/sentences.tar.bz2"
+  revision = "5bdb6e8c862f4b6e4e00625d94c9efee857dd82a2a3efcd358f518a0b4f8cec6"
+  licence = "CC-BY-2.0-FR"
+}
+tatoeba_links = new Experiment.Source {
+  name = "Tatoeba translation links"
+  url = "https://downloads.tatoeba.org/exports/links.tar.bz2"
+  revision = "da511513c95de6f2764e02c4d205df3ba7d233c85fca8bc38cb30aca2cc1e105"
+  licence = "CC-BY-2.0-FR"
+}
