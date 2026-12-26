@@ -48,18 +48,27 @@ class OpenClip:
 
     def __init__(self, name: str):
         import open_clip
+        from transformers import PreTrainedTokenizerFast
 
-        path = data.model_path(name, ["*.json", "open_clip_pytorch_model.bin", "*.model"])
-        self.model, _, _ = open_clip.create_model_and_transforms(f"local-dir:{path}")
+        path = data.model_path(name, ["open_clip_pytorch_model.bin", "tokenizer.json"])
+        # The repository has no config. Its architecture is one that open_clip knows by name.
+        self.model = open_clip.create_model(
+            "xlm-roberta-base-ViT-B-32", pretrained=f"{path}/open_clip_pytorch_model.bin"
+        )
         self.model = self.model.half().to(DEVICE).eval()
-        self.tokenizer = open_clip.get_tokenizer(f"local-dir:{path}")
+        self.tokenizer = PreTrainedTokenizerFast(
+            tokenizer_file=f"{path}/tokenizer.json", pad_token="<pad>"
+        )
         self.spec = {"size": 224, **CLIP}
 
     def images(self, pixels):
         return self.model.encode_image(pixels.half())
 
     def texts(self, texts):
-        return self.model.encode_text(self.tokenizer(texts).to(DEVICE))
+        tokens = self.tokenizer(
+            texts, padding=True, max_length=77, truncation=True, return_tensors="pt"
+        )
+        return self.model.encode_text(tokens["input_ids"].to(DEVICE))
 
 
 def load(name: str):
