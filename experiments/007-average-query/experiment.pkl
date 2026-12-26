@@ -25,9 +25,12 @@ method {
     Sources.xm3600_images
     Sources.pd12m
     Sources.localized_narratives
+    Sources.tatoeba_sentences
+    Sources.tatoeba_links
   }
   steps {
     "Compute an average query in three ways, none of which uses a reporting query: per language, from the captions of the tuning photos; over all 12 languages together, from the same captions; and from 20,000 English training captions."
+    "Added after a first run showed a gain: compute a fourth average per language from 5,000 everyday Tatoeba sentences. If the gain only came from the style of photo captions, this one would lose it."
     "Subtract it from each query and search the reporting photos of experiment 001."
     "Compare each query with its own result without the subtraction."
   }

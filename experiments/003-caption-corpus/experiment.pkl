@@ -34,6 +34,7 @@ method {
     "Turn the source and the translations into vectors with LaBSE, in which a sentence lies close to its own translation. Choose the translation that is closest on average to the source and to the others."
     "Keep it only if both the source and at least one other translation are close enough. “Close enough” is set per locale: 95% of human translation pairs from Tatoeba pass it."
     "Test the choice on 300 other Tatoeba sentences per locale, against the translation a person wrote."
+    "Added after the first run, in which agreement lost: take the best single translator, Qwen for Chinese and MADLAD elsewhere, and use the other two only to reject its output or replace it."
   }
   metric = "chrF against the human translation: the share of short letter sequences that match, from 0 to 100. A good translation worded differently also loses points, so only differences between columns mean something."
   success = "The chosen translation beats the best single translator in at least 6 of 11 locales, with a 95% interval above zero. Dropped translations score lower than kept ones in every locale."

@@ -20,6 +20,7 @@ HUMAN = 300  # Sentences per locale that also have a human translation.
 CALIBRATION = 2000
 BATCH = {"madlad": 192, "m2m100": 384, "qwen3_4b": 112}
 TITLES = {"madlad": "MADLAD-400 3B", "m2m100": "M2M100 1.2B", "qwen3_4b": "Qwen3 4B"}
+PREFER = {"zh-Hans": "qwen3_4b"}  # The best single translator per locale. MADLAD elsewhere.
 FOLDER = corpus.FOLDER / "translations"
 
 
@@ -78,7 +79,7 @@ def judge() -> None:
         thresholds[locale] = float(np.percentile(same, 5))
     print(thresholds, flush=True)
 
-    def choose(shard, sentences):
+    def choose(shard, sentences, veto=True):
         """Yields locale, English, the three translations, the best one, and whether to keep it."""
         done = [json.loads((FOLDER / n / f"{shard}.json").read_text()) for n in names]
         for locale, english in jobs(shard, sentences).items():
@@ -97,23 +98,33 @@ def judge() -> None:
                 locale,
                 english,
                 texts,
-                *translate.agree(labse(english), vectors, thresholds[locale], valid),
+                *translate.agree(
+                    labse(english),
+                    vectors,
+                    thresholds[locale],
+                    valid,
+                    names.index(PREFER.get(locale, "madlad")) if veto else None,
+                ),
             )
 
     # How good are the choices, where a person also translated the sentence?
     quality = []
-    for locale, _, texts, best, kept in choose(-1, []):
+    voted = choose(-1, [], veto=False)
+    for (locale, _, texts, best, kept), (*_, vetoed, _) in zip(voted, choose(-1, []), strict=True):
         wanted = [human for _, human in pairs[locale][0]]
         chrf = np.array(
             [[sentence_chrf(t, [w]).score for t, w in zip(ts, wanted, strict=True)] for ts in texts]
         )
-        chosen = chrf[best, np.arange(len(best))]
+        n = np.arange(len(best))
         alone = chrf.mean(axis=1)
-        gain = experiment.cell((chosen - chrf[alone.argmax()]) / 100, SEED)
-        dropped = chosen[~kept]
+        single = chrf[alone.argmax()]
+        dropped = chrf[best, n][~kept]
         quality.append([
-            locale, *(f"{a:.1f}" for a in alone), f"{chosen.mean():.1f}", gain,
-            f"{chosen[kept].mean():.1f}", f"{dropped.mean():.1f}" if len(dropped) else "none",
+            locale, *(f"{a:.1f}" for a in alone),
+            experiment.cell(chrf[best, n] - single, SEED, 1),
+            experiment.cell(chrf[vetoed, n] - single, SEED, 1),
+            f"{chrf[best, n][kept].mean():.1f}",
+            f"{dropped.mean():.1f} ({len(dropped)})" if len(dropped) else "none",
         ])  # fmt: skip
         print(quality[-1], flush=True)
 
@@ -152,8 +163,8 @@ def judge() -> None:
         {
             "title": "Likeness to a human translation (chrF, 0 to 100), on "
             f"{HUMAN} Tatoeba sentences per locale",
-            "columns": ["Locale", *titles, "Chosen", "Chosen minus best single, 0 to 1",
-                        "Chosen and kept", "Chosen and dropped"],
+            "columns": ["Locale", *titles, "Agreement minus best single",
+                        "Best single with veto, minus best single", "Kept", "Dropped (count)"],
             "rows": quality,
         },
         {

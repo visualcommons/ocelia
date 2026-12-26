@@ -18,6 +18,7 @@ The text student has to learn 13 locales, but openly licensed photo captions exi
 4. Turn the source and the translations into vectors with LaBSE, in which a sentence lies close to its own translation. Choose the translation that is closest on average to the source and to the others.
 5. Keep it only if both the source and at least one other translation are close enough. “Close enough” is set per locale: 95% of human translation pairs from Tatoeba pass it.
 6. Test the choice on 300 other Tatoeba sentences per locale, against the translation a person wrote.
+7. Added after the first run, in which agreement lost: take the best single translator, Qwen for Chinese and MADLAD elsewhere, and use the other two only to reject its output or replace it.
 
 **Metric.** chrF against the human translation: the share of short letter sequences that match, from 0 to 100. A good translation worded differently also loses points, so only differences between columns mean something.
 
@@ -44,3 +45,5 @@ Not run yet.
 ## Reproduce
 
 `uv run --project python --group lab python experiments/003-caption-corpus/run.py translate <madlad|m2m100|qwen3_4b> <minutes>, then judge` with seed 1.
+
+Ran at commit `f1c70f883bf6` on AMD Ryzen 7 7800X3D 8-Core Processor, AMD Radeon RX 7900 XT, Linux.

@@ -179,12 +179,14 @@ def is_translated(source: str, text: str, locale: str) -> bool:
     return sum(w in set(source.lower().split()) for w in words) <= 0.5 * len(words)
 
 
-def agree(source: np.ndarray, candidates: np.ndarray, threshold: float, valid=None):
+def agree(source: np.ndarray, candidates: np.ndarray, threshold: float, valid=None, prefer=None):
     """Picks one translation per sentence, or none.
 
     `source` is n × d and `candidates` translators × n × d, all unit vectors. The choice
     is the candidate closest on average to the source and to the other candidates. It is
     kept only if both the source and at least one other candidate reach the threshold.
+    With `prefer`, that translator's version is taken whenever it would be kept, and the
+    others only check it or stand in for it.
     `valid` marks candidates that passed `is_translated`; the others count for nothing.
     Returns the chosen translator's index per sentence and whether it is kept.
     """
@@ -195,6 +197,7 @@ def agree(source: np.ndarray, candidates: np.ndarray, threshold: float, valid=No
     count = len(candidates)
     between[np.arange(count), np.arange(count)] = np.nan
     best = (to_source + np.nansum(between, axis=1)).argmax(axis=0)
-    n = np.arange(source.shape[0])
-    support = np.nanmax(between, axis=1)[best, n]
-    return best, (to_source[best, n] >= threshold) & (support >= threshold)
+    sound = (to_source >= threshold) & (np.nanmax(between, axis=1) >= threshold)
+    if prefer is not None:
+        best = np.where(sound[prefer], prefer, best)
+    return best, sound[best, np.arange(source.shape[0])]

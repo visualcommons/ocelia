@@ -13,8 +13,9 @@ Some photos lie close to every query, so they appear in results where they do no
 ## Method
 
 1. Compute an average query in three ways, none of which uses a reporting query: per language, from the captions of the tuning photos; over all 12 languages together, from the same captions; and from 20,000 English training captions.
-2. Subtract it from each query and search the reporting photos of experiment 001.
-3. Compare each query with its own result without the subtraction.
+2. Added after a first run showed a gain: compute a fourth average per language from 5,000 everyday Tatoeba sentences. If the gain only came from the style of photo captions, this one would lose it.
+3. Subtract it from each query and search the reporting photos of experiment 001.
+4. Compare each query with its own result without the subtraction.
 
 **Metric.** nDCG@10, averaged over 12 locales. For each form, the locale that does worst is shown with the 95% interval of its paired difference.
 
@@ -32,6 +33,8 @@ Data:
 - [Crossmodal-3600 images](https://open-images-dataset.s3.amazonaws.com/crossmodal-3600/images.tgz), CC-BY-2.0, revision `ba57c58d7f7a`
 - [PD12M captions](https://huggingface.co/datasets/Spawning/PD12M), CDLA-Permissive-2.0, revision `867988b01138`
 - [Localized Narratives, Open Images part](https://storage.googleapis.com/localized-narratives/annotations/open_images_train_v6_captions.jsonl), CC-BY-4.0, revision `a3ad02e46a99`
+- [Tatoeba sentences](https://downloads.tatoeba.org/exports/sentences.tar.bz2), CC-BY-2.0-FR, revision `5bdb6e8c862f`
+- [Tatoeba translation links](https://downloads.tatoeba.org/exports/links.tar.bz2), CC-BY-2.0-FR, revision `da511513c95d`
 
 ## Results
 
@@ -40,3 +43,5 @@ Not run yet.
 ## Reproduce
 
 `uv run --project python --group lab python experiments/007-average-query/run.py` with seed 1.
+
+Ran at commit `f1c70f883bf6` on AMD Ryzen 7 7800X3D 8-Core Processor, AMD Radeon RX 7900 XT, Linux.

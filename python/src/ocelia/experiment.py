@@ -40,10 +40,10 @@ def reporting(ids: np.ndarray) -> np.ndarray:
     return np.array([not data.is_tuning(i) for i in ids])
 
 
-def cell(values: np.ndarray, seed: int) -> str:
+def cell(values: np.ndarray, seed: int, digits: int = 3) -> str:
     """Mean and 95% interval, as shown in a results table."""
     low, high = metrics.interval(values, seed)
-    return f"{np.nanmean(values):.3f} [{low:.3f}, {high:.3f}]"
+    return f"{np.nanmean(values):.{digits}f} [{low:.{digits}f}, {high:.{digits}f}]"
 
 
 def write(folder: str, tables: list[dict]) -> None:

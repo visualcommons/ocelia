@@ -62,3 +62,12 @@ def test_a_batch_that_does_not_fit_is_split():
 
     texts = ["ccc", "a", "bb", "dddd", "e"]
     assert translate.translate(translator, texts, "de", 5) == [t.upper() for t in texts]
+
+
+def test_the_preferred_translator_wins_unless_the_others_reject_it():
+    source = np.stack([UP, UP])
+    candidates = np.stack([[NEAR_UP, RIGHT], [UP, UP], [UP, UP]])
+    best, kept = translate.agree(source, candidates, threshold=0.9, prefer=0)
+    assert best[0] == 0
+    assert best[1] in (1, 2)
+    assert kept.all()
