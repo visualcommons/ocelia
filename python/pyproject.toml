@@ -9,7 +9,7 @@ description = "On-device vision and semantic-search engine for photo libraries. 
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 classifiers = [
   "Development Status :: 1 - Planning",
   "Topic :: Scientific/Engineering :: Image Recognition",
@@ -18,5 +18,54 @@ classifiers = [
 [project.urls]
 Repository = "https://github.com/visualcommons/ocelia"
 
+[dependency-groups]
+dev = ["pytest", "ruff", "numpy", "pillow", "ocelia-native"]
+# Training and evaluation. Kept out of the published package.
+lab = [
+  "torch==2.16.0",
+  "torchvision",
+  "rocm",
+  "rocm-sdk-core",
+  "rocm-sdk-device-gfx1100",
+  "rocm-sdk-libraries",
+  "triton-rocm",
+  "transformers",
+  "sentencepiece",
+  "tokenizers",
+  "safetensors",
+  "accelerate",
+  "huggingface-hub",
+  "pyarrow",
+  "open-clip-torch",
+  "opencc-python-reimplemented",
+  "protobuf",
+  "sacrebleu",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+# Only the libraries for a Radeon RX 7900 (gfx1100). Change this for another GPU.
+override-dependencies = ["rocm[device-gfx1100,libraries]==10.2.*"]
+
+# Named one by one, so that nothing else comes from the PyTorch index and `rocm`
+# never resolves to the unrelated PyPI package of that name.
+[tool.uv.sources]
+ocelia-native = { path = "../crates/ocelia-py" }
+torch = { index = "pytorch-rocm" }
+torchvision = { index = "pytorch-rocm" }
+rocm = { index = "pytorch-rocm" }
+rocm-sdk-core = { index = "pytorch-rocm" }
+rocm-sdk-device-gfx1100 = { index = "pytorch-rocm" }
+rocm-sdk-libraries = { index = "pytorch-rocm" }
+triton-rocm = { index = "pytorch-rocm" }
+
+[[tool.uv.index]]
+name = "pytorch-rocm"
+url = "https://download.pytorch.org/whl/rocm10.2"
+explicit = true
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/ocelia"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

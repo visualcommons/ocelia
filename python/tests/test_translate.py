@@ -1,0 +1,48 @@
+import numpy as np
+import pytest
+
+pytest.importorskip("torch")
+from ocelia import translate
+
+UP, RIGHT = np.array([0.0, 1.0]), np.array([1.0, 0.0])
+NEAR_UP = np.array([0.28, 0.96])
+
+
+def test_the_two_that_agree_win():
+    source = np.stack([UP])
+    candidates = np.stack([[RIGHT], [UP], [NEAR_UP]])
+    best, kept = translate.agree(source, candidates, threshold=0.9)
+    # Candidate 1: source 1, others 0 and .96. Candidate 2: .96, .28 and .96.
+    assert best.tolist() == [2]
+    assert kept.tolist() == [True]
+
+
+def test_dropped_when_no_other_translator_agrees():
+    source = np.stack([UP])
+    candidates = np.stack([[UP], [RIGHT], [-UP]])
+    _, kept = translate.agree(source, candidates, threshold=0.9)
+    assert kept.tolist() == [False]
+
+
+def test_an_untranslated_copy_is_ignored():
+    source = np.stack([UP])
+    candidates = np.stack([[UP], [NEAR_UP], [NEAR_UP]])
+    valid = np.array([[False], [True], [True]])
+    best, kept = translate.agree(source, candidates, threshold=0.9, valid=valid)
+    assert best[0] in (1, 2)
+    assert kept[0]
+
+
+@pytest.mark.parametrize(
+    ("text", "locale", "want"),
+    [
+        ("Ein rotes Auto auf der Straße", "de", True),
+        ("A red car on the road", "de", False),
+        ("道路上的一辆红色汽车", "zh-Hans", True),
+        ("道路の上の赤い車", "zh-Hans", False),
+        ("A red car on the road", "ja", False),
+        ("", "ru", False),
+    ],
+)
+def test_is_translated(text, locale, want):
+    assert translate.is_translated("A red car on the road", text, locale) == want

@@ -1,0 +1,117 @@
+"""Runs a teacher over images and text. Preprocessing is always `ocelia-preprocess`."""
+
+from concurrent.futures import ThreadPoolExecutor
+from itertools import batched
+
+import numpy as np
+import ocelia_native
+import torch
+
+from ocelia import data
+
+DEVICE = "cuda"
+SIGLIP = {"filter": "bilinear", "fit": "squash", "mean": [0.5] * 3, "std": [0.5] * 3}
+CLIP = {
+    "filter": "bicubic",
+    "fit": "centre-crop",
+    "mean": [0.48145466, 0.4578275, 0.40821073],
+    "std": [0.26862954, 0.26130258, 0.27577711],
+}
+
+
+class Siglip:
+    """SigLIP and SigLIP 2 checkpoints in Hugging Face format."""
+
+    def __init__(self, name: str):
+        from transformers import AutoModel, AutoTokenizer
+
+        path = data.model_path(name, ["*.json", "*.safetensors", "*.model"])
+        self.model = AutoModel.from_pretrained(path, dtype=torch.float16).to(DEVICE).eval()
+        self.tokenizer = AutoTokenizer.from_pretrained(path)
+        self.lower = name.startswith("siglip2")  # SigLIP 2 was trained on lower-cased text.
+        self.spec = {"size": self.model.config.vision_config.image_size, **SIGLIP}
+
+    def images(self, pixels):
+        return self.model.get_image_features(pixel_values=pixels.half())
+
+    def texts(self, texts):
+        if self.lower:
+            texts = [t.lower() for t in texts]
+        tokens = self.tokenizer(
+            texts, padding="max_length", max_length=64, truncation=True, return_tensors="pt"
+        )
+        return self.model.get_text_features(input_ids=tokens["input_ids"].to(DEVICE))
+
+
+class OpenClip:
+    """The LAION checkpoint with an XLM-RoBERTa text tower."""
+
+    def __init__(self, name: str):
+        import open_clip
+
+        path = data.model_path(name, ["*.json", "open_clip_pytorch_model.bin", "*.model"])
+        self.model, _, _ = open_clip.create_model_and_transforms(f"local-dir:{path}")
+        self.model = self.model.half().to(DEVICE).eval()
+        self.tokenizer = open_clip.get_tokenizer(f"local-dir:{path}")
+        self.spec = {"size": 224, **CLIP}
+
+    def images(self, pixels):
+        return self.model.encode_image(pixels.half())
+
+    def texts(self, texts):
+        return self.model.encode_text(self.tokenizer(texts).to(DEVICE))
+
+
+def load(name: str):
+    return OpenClip(name) if name.startswith("laion") else Siglip(name)
+
+
+def _unit(features) -> np.ndarray:
+    features = getattr(features, "pooler_output", features).float()
+    return torch.nn.functional.normalize(features, dim=-1).cpu().numpy()
+
+
+@torch.inference_mode()
+def embed_images(model, jpegs, batch: int = 32) -> tuple[list[str], np.ndarray]:
+    """Unit vectors for (id, JPEG bytes) pairs."""
+
+    def prepare(jpeg):
+        return ocelia_native.preprocess(ocelia_native.decode_jpeg(jpeg), **model.spec)
+
+    ids, out = [], []
+    with ThreadPoolExecutor(4) as pool:
+        for chunk in batched(jpegs, batch):
+            ids += [i for i, _ in chunk]
+            pixels = np.stack(list(pool.map(prepare, [jpeg for _, jpeg in chunk])))
+            out.append(_unit(model.images(torch.from_numpy(pixels).to(DEVICE))))
+    return ids, np.concatenate(out)
+
+
+@torch.inference_mode()
+def embed_texts(model, texts: list[str], batch: int = 256) -> np.ndarray:
+    """Unit vectors for texts, in order."""
+    return np.concatenate([_unit(model.texts(list(chunk))) for chunk in batched(texts, batch)])
+
+
+def xm3600(name: str, languages: list[str]) -> dict[str, np.ndarray]:
+    """A model's vectors for the evaluation set, cached on disk.
+
+    Keys: `ids`, `images`, and per language `<lang>` (captions) and `<lang>/image`
+    (the index of each caption's image).
+    """
+    path = data.CACHE / "vectors" / f"{name}-{data.sources()[name]['revision'][:12]}.npz"
+    if not path.exists():
+        model = load(name)
+        ids, images = embed_images(model, data.xm3600_images())
+        index = {image: i for i, image in enumerate(ids)}
+        out = {"ids": np.array(ids), "images": images}
+        for language, pairs in data.xm3600_captions(languages).items():
+            out[language] = embed_texts(model, [text for _, text in pairs])
+            out[f"{language}/image"] = np.array([index[image] for image, _ in pairs])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        part = path.with_suffix(".part.npz")
+        np.savez(part, **out)
+        part.rename(path)
+        del model
+        torch.cuda.empty_cache()
+    return dict(np.load(path))

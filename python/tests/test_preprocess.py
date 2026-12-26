@@ -1,0 +1,52 @@
+"""The Rust preprocessing is compared with Pillow and libjpeg-turbo."""
+
+import io
+
+import numpy as np
+import ocelia_native
+import pytest
+from PIL import Image
+
+UNIT = {"mean": [0.0] * 3, "std": [1.0] * 3}
+
+
+def frame(height, width):
+    return np.random.default_rng(0).integers(0, 256, (height, width, 3), dtype=np.uint8)
+
+
+def to_bytes(chw):
+    return np.rint(chw.transpose(1, 2, 0) * 255).astype(np.uint8)
+
+
+@pytest.mark.parametrize("name", ["bilinear", "bicubic"])
+@pytest.mark.parametrize("shape", [(480, 640), (640, 480), (64, 90)])
+def test_squash_matches_pillow(name, shape):
+    image = frame(*shape)
+    want = Image.fromarray(image).resize((224, 224), getattr(Image.Resampling, name.upper()))
+    got = ocelia_native.preprocess(image, 224, name, "squash", **UNIT)
+    assert np.array_equal(to_bytes(got), np.asarray(want))
+
+
+def test_tall_frames_differ_from_pillow_only_by_rounding():
+    # Pillow resizes the height first when it shrinks more than twice as much as the width.
+    image = frame(1000, 200)
+    want = Image.fromarray(image).resize((224, 224), Image.Resampling.BILINEAR)
+    got = to_bytes(ocelia_native.preprocess(image, 224, "bilinear", "squash", **UNIT))
+    assert np.abs(got.astype(int) - np.asarray(want)).max() == 1
+
+
+def test_centre_crop_matches_pillow():
+    image = frame(480, 640)
+    want = Image.fromarray(image).resize((298, 224), Image.Resampling.BICUBIC)
+    want = np.asarray(want)[:, 37 : 37 + 224]
+    got = ocelia_native.preprocess(image, 224, "bicubic", "centre-crop", **UNIT)
+    assert np.array_equal(to_bytes(got), want)
+
+
+@pytest.mark.parametrize("subsampling", [0, 2])
+def test_jpeg_matches_libjpeg_turbo(subsampling):
+    smooth = Image.fromarray(frame(20, 30)).resize((301, 203), Image.Resampling.BICUBIC)
+    file = io.BytesIO()
+    smooth.save(file, "JPEG", quality=90, subsampling=subsampling)
+    got = ocelia_native.decode_jpeg(file.getvalue())
+    assert np.array_equal(got, np.asarray(Image.open(file)))
