@@ -22,6 +22,30 @@ def test_batch_reads_the_right_tokens():
     assert texts.batch(np.array([1, 0])).tolist() == [[5, 6, 7] + [0] * 5, [3, 4] + [0] * 6]
 
 
+def test_rows_are_ordered_by_length():
+    texts = student.Texts(np.zeros(6), np.array([0, 3, 4, 6]), np.zeros(3))
+    assert texts.by_length(np.array([0, 1, 2])).tolist() == [1, 2, 0]
+
+
+def test_training_learns_and_resumes(tmp_path):
+    if not torch.cuda.is_available():
+        pytest.skip("needs a GPU")
+    rng = np.random.default_rng(0)
+    texts = student.Texts(rng.integers(2, 50, 400), np.arange(0, 401, 4), np.arange(100))
+    targets = rng.normal(size=(100, 16)).astype(np.float32)
+    targets /= np.linalg.norm(targets, axis=1, keepdims=True)
+
+    def run(steps):
+        return student.train(
+            small(), texts, targets, tmp_path, lambda m: 0, steps=steps, batch=32, every=100
+        )
+
+    run(100)
+    history = run(300)
+    assert [h["step"] for h in history] == [100, 200, 300]
+    assert history[-1]["loss"] < history[0]["loss"] / 2
+
+
 def test_locales_are_drawn_equally_often():
     bounds = np.array([0, 10, 1000])
     texts = student.Texts(np.zeros(1), np.zeros(1001), np.zeros(1000), bounds)

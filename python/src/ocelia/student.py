@@ -11,6 +11,7 @@ from torch import nn
 
 MAX_TOKENS = 64
 PAD = 0
+CHUNKS = 4  # Parts of a training batch, each padded to its own longest text.
 
 
 class TextStudent(nn.Module):
@@ -55,6 +56,10 @@ class Texts:
 
     def __len__(self):
         return len(self.target)
+
+    def by_length(self, rows: np.ndarray) -> np.ndarray:
+        """The rows from short to long, so that chunks of them carry little padding."""
+        return rows[np.argsort(self.offsets[rows + 1] - self.offsets[rows], kind="stable")]
 
     def batch(self, rows: np.ndarray) -> torch.Tensor:
         starts = self.offsets[rows]
@@ -102,7 +107,7 @@ def train(
     )  # fmt: skip
 
     def schedule(step):
-        warm = min(1.0, (step + 1) / 2000)
+        warm = min(1.0, (step + 1) / min(2000, steps // 10))
         return warm * 0.5 * (1 + math.cos(math.pi * min(1.0, step / steps)))
 
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimiser, schedule)
@@ -116,12 +121,11 @@ def train(
 
     started, total = time.time(), 0.0
     for step in range(done, steps):
-        rows = texts.draw(np.random.default_rng((seed, step)), batch)
-        ids = texts.batch(rows).cuda(non_blocking=True)
+        rows = texts.by_length(texts.draw(np.random.default_rng((seed, step)), batch))
         teacher = torch.from_numpy(targets[texts.target[rows]].astype(np.float32)).cuda()
         with torch.autocast("cuda", torch.bfloat16):
-            student = model(ids)
-        loss = distil_loss(student.float(), teacher)
+            parts = [model(texts.batch(part).cuda()) for part in np.array_split(rows, CHUNKS)]
+        loss = distil_loss(torch.cat(parts).float(), teacher)
         optimiser.zero_grad(set_to_none=True)
         loss.backward()
         nn.utils.clip_grad_norm_(model.parameters(), 1.0)
