@@ -1,5 +1,5 @@
-# Fails a pull request if any non-merge commit lacks a Signed-off-by line
-# matching its author's name and email.
+# Fails if any non-merge commit lacks a Signed-off-by line matching its
+# author's name and email. Gates pull requests, and audits pushes to main.
 #
 # This repository uses the SHA-256 object format: commit ids are 64 hex
 # characters. Nothing here assumes 40. The checkout is done with plain git
@@ -10,6 +10,8 @@
 name: DCO
 
 on:
+  push:
+    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened]
 
@@ -17,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: dco-${{ github.event.pull_request.number }}
+  group: dco-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -39,8 +41,8 @@ jobs:
           TOKEN: ${{ github.token }}
           SERVER: ${{ github.server_url }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE: ${{ github.event.pull_request.base.ref || 'main' }}
+          HEAD: ${{ github.event.number && format('refs/pull/{0}/head', github.event.number) || github.ref }}
         run: |
           git init --quiet --object-format=sha256 repo
           cd repo
@@ -48,20 +50,17 @@ jobs:
           auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
           git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch \
             --quiet --no-tags origin \
-            "+refs/heads/$BASE_REF:refs/remotes/base" \
-            "+refs/pull/$PR/head:refs/remotes/head"
+            "+refs/heads/$BASE:refs/remotes/base" \
+            "+$HEAD:refs/remotes/head"
 
       - name: Check every commit
         working-directory: repo
         env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          # On a push, the commit main pointed to before it.
+          BEFORE: ${{ github.event.before }}
         run: |
           head=$(git rev-parse refs/remotes/head)
-          if [ "$head" != "$HEAD_SHA" ]; then
-            echo "::warning::Fetched head $head differs from event head $HEAD_SHA (a newer push?); checking the fetched head"
-          fi
-          base=$(git merge-base refs/remotes/base refs/remotes/head)
+          base=${BEFORE:-$(git merge-base refs/remotes/base refs/remotes/head)}
           missing=0
           count=0
           for c in $(git rev-list --no-merges "$base..$head"); do
@@ -77,7 +76,7 @@ jobs:
           done
           echo "Checked $count commit(s); $missing without a matching sign-off."
           if [ "$missing" -ne 0 ]; then
-            echo "Fix with: git rebase --signoff origin/$BASE_REF && git push --force-with-lease"
+            echo "Fix with: git rebase --signoff <base>"
             echo "See CONTRIBUTING.md."
             exit 1
           fi

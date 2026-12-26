@@ -1,0 +1,47 @@
+// Git hooks. `mise install` installs them. The hk version is also pinned in mise.toml.
+amends "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Config.pkl"
+
+min_hk_version = "2.18.0"
+
+hooks {
+  ["prepare-commit-msg"] {
+    steps {
+      ["sign-off"] { check = "scripts/sign-off.sh add {{commit_msg_file}}" }
+    }
+  }
+  ["commit-msg"] {
+    steps {
+      ["sign-off"] { check = "scripts/sign-off.sh check {{commit_msg_file}}" }
+      ["conventional"] { check = "convco check --from-stdin --strip < {{commit_msg_file}}" }
+    }
+  }
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps {
+      ["rustfmt"] {
+        glob = "**/*.rs"
+        check = "cargo fmt --all --check"
+        fix = "cargo fmt --all"
+        stage = "**/*.rs"
+      }
+      ["ruff"] {
+        glob = "python/**/*.py"
+        check = "uv run --project python ruff format --check {{files}}"
+        fix = "uv run --project python ruff format {{files}}"
+        stage = "python/**/*.py"
+      }
+      ["experiments"] {
+        glob = "experiments/**"
+        check = "mise run experiments"
+      }
+    }
+  }
+  // Repeats the message checks, because --no-verify skips commit-msg.
+  ["pre-push"] {
+    steps {
+      ["commits"] { check = "scripts/check-outgoing.sh" }
+      ["test"] { check = "mise run test" }
+    }
+  }
+}

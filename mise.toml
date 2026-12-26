@@ -1,0 +1,22 @@
+# `mise install` provisions the tools and installs the git hooks.
+[tools]
+hk = "2.18.0"                     # git hooks, see hk.pkl
+pkl = "0.33.2"                    # hk.pkl and experiments/
+"github:convco/convco" = "0.7.2"  # Conventional Commits
+uv = "0.9.13"                     # python/
+
+[hooks]
+postinstall = 'test -n "$CI" || hk install --mise'
+
+[tasks.experiments]
+description = "Check every experiment against experiments/Experiment.pkl"
+run = "scripts/check-experiments.sh"
+
+[tasks.test]
+description = "Lint and test everything"
+run = [
+  "cargo clippy --workspace --all-targets -- -D warnings",
+  "cargo test --workspace",
+  "uv run --project python ruff check python",
+  "uv run --project python pytest -q python/tests",
+]
