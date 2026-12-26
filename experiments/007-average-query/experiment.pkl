@@ -1,0 +1,41 @@
+amends "../Experiment.pkl"
+
+import "../Sources.pkl"
+
+title = "007: Does subtracting the average query improve search?"
+
+context {
+  question = "Does search improve if the average query vector is subtracted from every query, when that average comes from other text?"
+  why = """
+    Some photos lie close to every query, so they appear in results where they do not belong. Subtracting the average query removes that head start. While checking experiment 002, this lifted SigLIP 2 So400m from 0.766 to 0.794 nDCG@10. But the average came from the test queries themselves, which a real app never has. If it still works with an average made in advance, it is a gain for one stored vector and one subtraction.
+    """
+  hypothesis = """
+    An average made in advance from other captions keeps most of the gain. One average for all languages keeps less than one per language.
+    """
+}
+
+method {
+  models {
+    Sources.siglip2_b16
+    Sources.siglip2_so400m
+    Sources.laion_xlmr_b32
+  }
+  data {
+    Sources.xm3600_captions
+    Sources.xm3600_images
+    Sources.pd12m
+    Sources.localized_narratives
+  }
+  steps {
+    "Compute an average query in three ways, none of which uses a reporting query: per language, from the captions of the tuning photos; over all 12 languages together, from the same captions; and from 20,000 English training captions."
+    "Subtract it from each query and search the reporting photos of experiment 001."
+    "Compare each query with its own result without the subtraction."
+  }
+  metric = "nDCG@10, averaged over 12 locales. For each form, the locale that does worst is shown with the 95% interval of its paired difference."
+  success = "The average per language gains at least 0.01 on the mean for every model, and no locale's paired difference lies wholly below zero."
+}
+
+reproduce {
+  command = "uv run --project python --group lab python experiments/007-average-query/run.py"
+  seed = 1
+}
