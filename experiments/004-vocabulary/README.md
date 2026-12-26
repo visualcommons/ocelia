@@ -6,7 +6,7 @@
 
 **Question.** At the same download size, does a text model with 64,000 known word pieces search better than one with 32,000 and more layers?
 
-The text model may take about 50 MB (docs/budgets.md). Its table of word pieces costs 384 bytes per entry and must serve 13 locales. A smaller table cuts rare words into more pieces, but pays for 7 more layers to make sense of them. Experiment 003 made the training text. This choice has to be settled before the long training run in 005.
+The text model may take about 50 MB (docs/budgets.md). Its table of word pieces costs 384 bytes per entry and must serve 13 locales. A smaller table cuts rare words into more pieces, but pays for 7 more layers to make sense of them. Experiment 001 chose the teacher and 003 made the training text. This choice has to be settled before the long training run in 005.
 
 **Hypothesis.** The smaller vocabulary with more layers is at least as good on the mean, and loses in no locale by more than 0.01 nDCG@10.
 
@@ -23,7 +23,7 @@ The text model may take about 50 MB (docs/budgets.md). Its table of word pieces 
 
 Models:
 
-- [google/siglip2-base-patch16-256](https://huggingface.co/google/siglip2-base-patch16-256), Apache-2.0, revision `3f9f96cb90da`. Trained on WebLI, licences unknown
+- [google/siglip2-so400m-patch14-384](https://huggingface.co/google/siglip2-so400m-patch14-384), Apache-2.0, revision `e8e487298228`. Trained on WebLI, licences unknown
 
 Data:
 
@@ -40,4 +40,4 @@ Not run yet.
 
 ## Reproduce
 
-`uv run --project python --group lab python experiments/004-vocabulary/run.py siglip2_b16 <steps>` with seed 1.
+`uv run --project python --group lab python experiments/004-vocabulary/run.py siglip2_so400m <steps>` with seed 1.

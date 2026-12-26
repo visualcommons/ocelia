@@ -7,6 +7,7 @@
 module ocelia.Experiment
 
 import "pkl:json"
+import "pkl:reflect"
 
 typealias Text = String(!isBlank)
 
@@ -61,7 +62,9 @@ results: Results?
 reproduce: Reproduce
 
 /// Written by the run: tables, the commit, and the machine.
-hidden measured = new json.Parser { useMapping = true }.parse(read?("results.json")?.text ?? "null")
+hidden measured =
+  new json.Parser { useMapping = true }
+    .parse(read?(reflect.Module(module).uri.replaceLast("experiment.pkl", "results.json"))?.text ?? "null")
 
 local function list(items) = items.toList().map((i) -> "- \(i)").join("\n")
 

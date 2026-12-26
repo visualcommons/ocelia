@@ -38,6 +38,24 @@ method {
   success = "Our Recall@1 is within 0.01 of the published figure for every model that has one. The hypothesis holds if the best-to-worst language gap exceeds the B/16 to L/16 gap for each SigLIP 2 model."
 }
 
+results {
+  finding = """
+    SigLIP 2 So400m is the best teacher: it leads on the mean and in 8 of 12 locales. Every model with a published figure lands within 0.01 of it, so the measuring tools can be trusted.
+
+    Language matters more than model size. Within each SigLIP 2 model, the best and worst languages are 0.57 to 0.62 apart, while B/16 and L/16 differ by 0.03 on the mean. The hypothesis holds.
+
+    No model is best everywhere. The much smaller LAION model beats So400m in Japanese by 0.11 and in Chinese by 0.05. Hindi is far behind in all six.
+    """
+  decision = """
+    SigLIP 2 So400m/14 becomes the teacher. Its photo encoder is too large for a phone, so a small photo model must later learn to copy it. How well that works is not yet measured.
+    """
+  limits {
+    "The test may cause part of the Hindi gap. Its captions are often vague, such as “close view of food in a white bowl”, so several photos fit and only one counts as right. This was not measured."
+    "The queries are full descriptions. People type shorter ones, which are harder."
+    "There is no Traditional Chinese set, and Portuguese mixes the European and Brazilian forms. This says nothing about zh-Hant or pt-BR."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/001-teacher-ceilings/run.py"
   seed = 1

@@ -7,7 +7,7 @@ title = "004: Should the text model spend its bytes on words or on layers?"
 context {
   question = "At the same download size, does a text model with 64,000 known word pieces search better than one with 32,000 and more layers?"
   why = """
-    The text model may take about 50 MB (docs/budgets.md). Its table of word pieces costs 384 bytes per entry and must serve 13 locales. A smaller table cuts rare words into more pieces, but pays for 7 more layers to make sense of them. Experiment 003 made the training text. This choice has to be settled before the long training run in 005.
+    The text model may take about 50 MB (docs/budgets.md). Its table of word pieces costs 384 bytes per entry and must serve 13 locales. A smaller table cuts rare words into more pieces, but pays for 7 more layers to make sense of them. Experiment 001 chose the teacher and 003 made the training text. This choice has to be settled before the long training run in 005.
     """
   hypothesis = """
     The smaller vocabulary with more layers is at least as good on the mean, and loses in no locale by more than 0.01 nDCG@10.
@@ -16,7 +16,7 @@ context {
 
 method {
   models {
-    Sources.siglip2_b16
+    Sources.siglip2_so400m
   }
   data {
     Sources.pd12m
@@ -37,6 +37,6 @@ method {
 }
 
 reproduce {
-  command = "uv run --project python --group lab python experiments/004-vocabulary/run.py siglip2_b16 <steps>"
+  command = "uv run --project python --group lab python experiments/004-vocabulary/run.py siglip2_so400m <steps>"
   seed = 1
 }
