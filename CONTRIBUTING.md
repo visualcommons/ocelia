@@ -30,7 +30,7 @@ A coding agent commits under the identity of the human directing it. Directing i
 
 ## Extending the repository
 
-- **Teacher or dataset:** add an entry with its licence, source and revision to `python/src/ocelia/data.py`. The code refuses a licence that is not permitted.
+- **Teacher or dataset:** add an entry with its licence, source and revision to `experiments/Sources.pkl`. The schema refuses a licence that is not permitted.
 - **Experiment:** copy the last `experiments/NNN-name/experiment.pkl`. Commit its context and method, run it, then commit the results, win or lose.
 - **Language:** add a row to [docs/search-quality.md](docs/search-quality.md#languages) and a query set.
 - **Crate:** add one when code needs it, not before.

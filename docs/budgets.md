@@ -8,3 +8,12 @@ Where each size number comes from. All count int8 weights, one byte per paramete
 | Image backbone, 86 MB     | **Derived**: a ViT-B/16 has about 86 million parameters × 1 byte         |
 | Other heads, 14 MB        | **Assumed**. No head is designed yet                                     |
 | Text tower, 50 MB         | **Derived**: 150 − 86 − 14. It moves if any of them moves                |
+
+## Measured so far
+
+| Part                               | Size     | Origin                                                            |
+| ---------------------------------- | -------- | ----------------------------------------------------------------- |
+| Text tower weights                 | 46.9 MB  | **Measured** in experiment 004: 64,000 word pieces and 12 layers  |
+| Text tower with its tokenizer      | 48.4 MB  | **Derived**: 46.9 + 1.5 MB, the size of the tokenizer file        |
+| One photo vector, on the device    | 1,152 B  | **Measured** in experiment 002, for the teacher chosen in 001     |
+| Vectors for 100,000 photos         | 115 MB   | **Derived**: 100,000 × 1,152 bytes. Not part of the download      |
