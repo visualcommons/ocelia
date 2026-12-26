@@ -1,0 +1,40 @@
+amends "../Experiment.pkl"
+
+import "../Sources.pkl"
+
+title = "002: How small can a stored photo vector be?"
+
+context {
+  question = "How much search quality is lost by storing photo vectors as 8-bit integers or single bits instead of 32-bit floats?"
+  why = """
+    A host keeps one vector per photo and scans them all on every search, so their size sets both storage and speed. Experiment 001 made vectors for 3,600 photos. This one stores the same vectors in smaller forms and searches again.
+    """
+  hypothesis = """
+    8-bit vectors lose nothing measurable. Single bits lose clearly, and most of that loss returns when the best 100 are reordered with 8-bit vectors.
+    """
+}
+
+method {
+  models {
+    Sources.siglip2_b16
+    Sources.siglip2_so400m
+  }
+  data {
+    Sources.xm3600_captions
+    Sources.xm3600_images
+  }
+  steps {
+    "Take the photo and query vectors from experiment 001, for one small and one large model."
+    "Make an 8-bit form: scale each photo vector so its largest value is 127, and round."
+    "Make a 1-bit form: subtract the average vector and keep only the sign of each value. The photo average comes from the tuning photos. The query average comes from that language's queries."
+    "Make a two-stage form: find the best 100 with single bits, then order them with the 8-bit vectors."
+    "Search with each form on the reporting photos of experiment 001, and compare each query with its own 32-bit result. The query stays in 32 bits except in the 1-bit search."
+  }
+  metric = "nDCG@10, averaged over 12 locales. For each form, the locale that loses most is shown with the 95% interval of its paired difference."
+  success = "The 8-bit form loses under 0.002 nDCG@10 in every locale, and the two-stage form loses under 0.01."
+}
+
+reproduce {
+  command = "uv run --project python --group lab python experiments/002-vector-forms/run.py"
+  seed = 1
+}

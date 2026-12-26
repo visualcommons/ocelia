@@ -1,0 +1,42 @@
+amends "../Experiment.pkl"
+
+import "../Sources.pkl"
+
+title = "004: Should the text model spend its bytes on words or on layers?"
+
+context {
+  question = "At the same download size, does a text model with 64,000 known word pieces search better than one with 32,000 and more layers?"
+  why = """
+    The text model may take about 50 MB (docs/budgets.md). Its table of word pieces costs 384 bytes per entry and must serve 13 locales. A smaller table cuts rare words into more pieces, but pays for 7 more layers to make sense of them. Experiment 003 made the training text. This choice has to be settled before the long training run in 005.
+    """
+  hypothesis = """
+    The smaller vocabulary with more layers is at least as good on the mean, and loses in no locale by more than 0.01 nDCG@10.
+    """
+}
+
+method {
+  models {
+    Sources.siglip2_b16
+  }
+  data {
+    Sources.pd12m
+    Sources.localized_narratives
+    Sources.tatoeba_sentences
+    Sources.tatoeba_links
+    Sources.xm3600_captions
+    Sources.xm3600_images
+  }
+  steps {
+    "Train both vocabularies on the same text, with an equal share from each locale."
+    "Build two models of about 46 MB: 64,000 pieces with 12 layers, and 32,000 pieces with 19 layers. Both start from random weights."
+    "Train each for the same number of steps to copy the teacher: given a text in any locale, produce the vector the teacher gives its English source."
+    "Round the weights to 8 bits, as they would ship, and search the tuning photos of Crossmodal-3600. The reporting photos stay unused."
+  }
+  metric = "nDCG@10 per locale, then the mean over 12 locales with equal weight."
+  success = "The 32,000-piece model's mean is not lower, and no locale's paired difference lies wholly below -0.01."
+}
+
+reproduce {
+  command = "uv run --project python --group lab python experiments/004-vocabulary/run.py siglip2_b16 <steps>"
+  seed = 1
+}
