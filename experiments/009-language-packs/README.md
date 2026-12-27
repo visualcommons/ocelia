@@ -36,8 +36,68 @@ Data:
 
 ## Results
 
-Not run yet.
+The hypothesis holds for two of the four languages, so the packs miss the bar, which asked for three.
+
+- German and Arabic search better with a pack: 0.110 and 0.064 above the small shared model, and 0.052 and 0.013 above the shared model of twice the size.
+- Korean and Hindi gain nothing over the small shared model, and stay 0.018 and 0.013 below the large one.
+- English gains in all four packs, by 0.076 to 0.087 over the small shared model and 0.040 to 0.051 over the large one.
+
+So splitting makes a model stronger for its size, but not in every language. On the tuning photos, Korean and Hindi were best after 4,000 of the 8,000 steps and then slipped slightly, while English in the same packs kept improving to the end. The packs had taken what they could from their Korean and Hindi text halfway through. That points to the text rather than the size of the model, and experiment 010 tests it.
+
+**nDCG@10 in each pack's own language**
+
+| Language | All languages, large | All languages, small | One language plus English | Pack minus small | Pack minus large |
+| --- | --- | --- | --- | --- | --- |
+| Korean | 0.558 | 0.533 | 0.540 [0.529, 0.552] | 0.007 [-0.002, 0.016] | -0.018 [-0.027, -0.009] |
+| Hindi | 0.426 | 0.414 | 0.413 [0.403, 0.423] | -0.001 [-0.009, 0.007] | -0.013 [-0.021, -0.006] |
+| Arabic | 0.529 | 0.478 | 0.542 [0.530, 0.553] | 0.064 [0.055, 0.073] | 0.013 [0.005, 0.021] |
+| German | 0.655 | 0.597 | 0.707 [0.698, 0.716] | 0.110 [0.102, 0.119] | 0.052 [0.045, 0.060] |
+
+**nDCG@10 in English**
+
+| Language | All languages, large | All languages, small | One language plus English | Pack minus small | Pack minus large |
+| --- | --- | --- | --- | --- | --- |
+| English, in the Korean pack | 0.634 | 0.598 | 0.685 [0.675, 0.695] | 0.087 [0.079, 0.094] | 0.051 [0.044, 0.057] |
+| English, in the Hindi pack | 0.634 | 0.598 | 0.675 [0.664, 0.685] | 0.076 [0.069, 0.084] | 0.040 [0.034, 0.047] |
+| English, in the Arabic pack | 0.634 | 0.598 | 0.681 [0.670, 0.691] | 0.082 [0.075, 0.090] | 0.046 [0.040, 0.053] |
+| English, in the German pack | 0.634 | 0.598 | 0.682 [0.672, 0.693] | 0.084 [0.077, 0.091] | 0.048 [0.042, 0.054] |
+
+**The two models for all languages, nDCG@10**
+
+| Locale | Large | Small | Small minus large |
+| --- | --- | --- | --- |
+| ar | 0.529 [0.517, 0.540] | 0.478 [0.466, 0.489] | -0.051 [-0.059, -0.042] |
+| de | 0.655 [0.645, 0.665] | 0.597 [0.586, 0.607] | -0.058 [-0.065, -0.051] |
+| en | 0.634 [0.623, 0.645] | 0.598 [0.587, 0.609] | -0.036 [-0.042, -0.030] |
+| es | 0.644 [0.634, 0.653] | 0.603 [0.594, 0.614] | -0.040 [-0.047, -0.034] |
+| fr | 0.694 [0.684, 0.703] | 0.655 [0.645, 0.665] | -0.039 [-0.045, -0.032] |
+| hi | 0.426 [0.416, 0.437] | 0.414 [0.404, 0.425] | -0.012 [-0.019, -0.005] |
+| it | 0.650 [0.640, 0.660] | 0.610 [0.600, 0.620] | -0.040 [-0.047, -0.034] |
+| ja | 0.663 [0.652, 0.673] | 0.646 [0.635, 0.657] | -0.017 [-0.024, -0.010] |
+| ko | 0.558 [0.547, 0.569] | 0.533 [0.522, 0.545] | -0.025 [-0.033, -0.017] |
+| pt | 0.656 [0.645, 0.667] | 0.618 [0.607, 0.629] | -0.038 [-0.045, -0.031] |
+| ru | 0.631 [0.620, 0.642] | 0.578 [0.567, 0.590] | -0.053 [-0.061, -0.045] |
+| zh-Hans | 0.711 [0.701, 0.721] | 0.691 [0.681, 0.702] | -0.020 [-0.027, -0.013] |
+| zh-Hant | 0.717 [0.707, 0.727] | 0.696 [0.686, 0.706] | -0.020 [-0.027, -0.014] |
+
+**Download size with tokenizer**
+
+| Model | MB |
+| --- | --- |
+| All languages, large | 48.4 |
+| All languages, small | 24.5 |
+| One pack, on average | 25.3 |
+
+**Decision.** Keep one model for all languages for now. A pack halves the download and suits German, Arabic and English, but it does not solve Korean and Hindi, and it adds a model to train, test and ship for every language. Packs remain an option if size becomes the limit, because they search the same photo index.
+
+**Limits**
+
+- The packs differ from the small shared model in more than their languages. They have 10 layers instead of 6, half the word pieces, and more training per language. The gains belong to that whole recipe, and part of them might be had in a shared model that trains longer.
+- The large model kept its last weights, the smaller ones their best on the tuning photos. This favours the smaller ones slightly.
+- Four of the twelve possible packs were tried, each trained once. Differences near 0.01 could be the luck of a training run.
 
 ## Reproduce
 
 `uv run --project python --group lab python experiments/009-language-packs/run.py` with seed 1.
+
+Ran at commit `c499cbe94255` on AMD Ryzen 7 7800X3D 8-Core Processor, AMD Radeon RX 7900 XT, Linux.

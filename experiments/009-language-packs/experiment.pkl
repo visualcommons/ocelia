@@ -36,6 +36,26 @@ method {
   success = "In at least three of the four languages, the pack gains 0.02 or more over the small shared model with an interval wholly above zero, and its difference to the large one is not wholly below zero."
 }
 
+results {
+  finding = """
+    The hypothesis holds for two of the four languages, so the packs miss the bar, which asked for three.
+
+    - German and Arabic search better with a pack: 0.110 and 0.064 above the small shared model, and 0.052 and 0.013 above the shared model of twice the size.
+    - Korean and Hindi gain nothing over the small shared model, and stay 0.018 and 0.013 below the large one.
+    - English gains in all four packs, by 0.076 to 0.087 over the small shared model and 0.040 to 0.051 over the large one.
+
+    So splitting makes a model stronger for its size, but not in every language. On the tuning photos, Korean and Hindi were best after 4,000 of the 8,000 steps and then slipped slightly, while English in the same packs kept improving to the end. The packs had taken what they could from their Korean and Hindi text halfway through. That points to the text rather than the size of the model, and experiment 010 tests it.
+    """
+  decision = """
+    Keep one model for all languages for now. A pack halves the download and suits German, Arabic and English, but it does not solve Korean and Hindi, and it adds a model to train, test and ship for every language. Packs remain an option if size becomes the limit, because they search the same photo index.
+    """
+  limits {
+    "The packs differ from the small shared model in more than their languages. They have 10 layers instead of 6, half the word pieces, and more training per language. The gains belong to that whole recipe, and part of them might be had in a shared model that trains longer."
+    "The large model kept its last weights, the smaller ones their best on the tuning photos. This favours the smaller ones slightly."
+    "Four of the twelve possible packs were tried, each trained once. Differences near 0.01 could be the luck of a training run."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/009-language-packs/run.py"
   seed = 1
