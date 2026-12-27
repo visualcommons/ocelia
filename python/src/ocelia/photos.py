@@ -8,6 +8,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from itertools import batched
+from threading import Semaphore
 
 import numpy as np
 
@@ -46,11 +47,14 @@ def download(count: int) -> None:
         maxsize=48, timeout=20, retries=2, headers={"User-Agent": "dataset-client"}
     )
 
+    decoding = Semaphore(4)  # A decoded original takes up to 12 MB.
+
     def fetch(item):
         try:
             reply = web.request("GET", item[1])
             if reply.status == 200:
-                return item[0], ocelia_native.shrink_jpeg(reply.data, SHORT, QUALITY)
+                with decoding:
+                    return item[0], ocelia_native.shrink_jpeg(reply.data, SHORT, QUALITY)
         except (urllib3.exceptions.HTTPError, ValueError):
             pass  # Gone, or not a JPEG. The next photo takes its place.
         return item[0], None

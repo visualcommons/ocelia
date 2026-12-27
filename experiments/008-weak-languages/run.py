@@ -41,9 +41,11 @@ with (data.CACHE / "corpus" / "captions.jsonl").open() as lines:
         locale, _, _, kept, _ = json.loads(line)
         captions[locale] = captions.get(locale, 0) + kept
 
+# Translation comes first, because the translator and the corpus do not fit in memory together.
+ids = encode.xm3600(TEACHER, [])["ids"]
+keep = experiment.reporting(ids)
+english = in_english(data.xm3600_captions(list(data.LOCALES.values())), set(ids[keep]))
 setup = distil.Setup(TEACHER, 64_000)
-keep = experiment.reporting(setup.vectors["ids"])
-english = in_english(setup.captions, set(setup.vectors["ids"][keep]))
 teacher = encode.load(TEACHER)
 own, through = {}, {}
 for locale, language in data.LOCALES.items():
