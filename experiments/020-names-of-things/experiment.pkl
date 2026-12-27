@@ -40,6 +40,27 @@ method {
   success = "On phone photos the mean over 12 languages rises by at least 0.03 with an interval wholly above zero. On web photos the mean falls by less than 0.01."
 }
 
+results {
+  finding = """
+    The hypothesis fails on both counts. With names the small model finds 82.8% matches on phone photos against 84.2% without. The change of -0.014 has an interval that includes zero. On full descriptions it loses 0.021, twice what was allowed, and every language falls.
+
+    No language gains clearly on phone photos. French, Japanese and Chinese in both scripts clearly lose. Queries whose English is among the names do no better than before (0.854 against 0.865). Fireworks and selfies improve. Receipts get worse, although their name was in the training text of nearly every language.
+
+    The names took more of the training than planned. The script could repeat names to reach a fifth of each language's texts but could not leave any out, and most languages have too many. They took 16% (Hindi) to 46% (Spanish) of the texts, so the captions were read less often. Even so, an English name was drawn only about 2 times, and the others 5 to 9 times.
+
+    A check made afterwards, outside the script, compared the small model's vectors with their targets. For the 47 queries whose English is among the names, the mean similarity over 12 languages rose from 0.869 to 0.881. For 1,000 English training captions it fell from 0.937 to 0.907. So the model did move towards the names a little, and paid for it on captions.
+    """
+  decision = """
+    Keep the model of experiment 018. Do not add these names as they are. Missing words are neither confirmed nor ruled out as the cause of the gap. A fair repeat would keep only names of things a photo can show, hold them to a fixed share, and train longer so that the captions are read as often as before.
+    """
+  limits {
+    "The share of names differs from the method's fifth in most languages, so this tests one recipe and not the idea in general."
+    "Many names are scientific or abstract, such as pyridazine, and nobody would search photos for them."
+    "One training run each. How much a second run with another seed would differ is unknown."
+    "The judge is a model that accepted 7 of 34 mismatches in experiment 015, and 60 queries leave wide intervals for a single language."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/020-names-of-things/run.py"
   seed = 1
