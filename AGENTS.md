@@ -21,6 +21,7 @@ Instructions for coding agents working in this repository.
 - Third-party GitHub Actions live in SHA-1 repositories. Pin them by their full 40-character commit id, with the version in a comment.
 - Do not add a dataset, weight or teacher without its licence in the experiment or release manifest. See docs/release-manifest.md.
 - Teachers only supply training targets. No released weight starts from a teacher's weights.
+- Report search quality for every language in `data.LOCALES`, not only as a mean.
 - Do not claim a result that is not in an experiment. Do not delete an experiment that lost.
 - Preprocessing has one implementation, `ocelia-preprocess`. Do not reimplement it in Python. For image work beyond it, use our `gamut` crates.
 - Metric code needs a test against hand-computed values.

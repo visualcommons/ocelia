@@ -95,7 +95,10 @@ def train(
     seed: int = 1,
     every: int = 2000,
 ) -> list[dict]:
-    """Trains, scores on the tuning split every `every` steps, and resumes from a checkpoint."""
+    """Trains, scores every `every` steps, keeps the best, and resumes from a checkpoint.
+
+    `evaluate` returns scores on the tuning photos. `mean` among them decides which is best.
+    """
     folder.mkdir(parents=True, exist_ok=True)
     checkpoint = folder / "last.pt"
     model.cuda()
@@ -119,7 +122,7 @@ def train(
         scheduler.load_state_dict(state["scheduler"])
         done, history = state["step"], state["history"]
 
-    started, total = time.time(), 0.0
+    started, total, since = time.time(), 0.0, done
     for step in range(done, steps):
         rows = texts.by_length(texts.draw(np.random.default_rng((seed, step)), batch))
         teacher = torch.from_numpy(targets[texts.target[rows]].astype(np.float32)).cuda()
@@ -134,9 +137,15 @@ def train(
         total += loss.detach()
         if (step + 1) % every == 0 or step + 1 == steps:
             model.eval()
-            record = {"step": step + 1, "loss": float(total) / every, "tuning": evaluate(model)}
+            record = {
+                "step": step + 1,
+                "loss": float(total) / (step + 1 - since),
+                "tuning": evaluate(model),
+            }
             model.train()
-            total = 0.0
+            total, since = 0.0, step + 1
+            if all(record["tuning"]["mean"] > h["tuning"]["mean"] for h in history):
+                torch.save(model.state_dict(), folder / "best.pt")
             history.append(record)
             print(record, f"{time.time() - started:.0f}s", flush=True)
             state = {

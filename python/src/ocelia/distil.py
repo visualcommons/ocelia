@@ -109,11 +109,14 @@ def embed(model, tokens, texts: list[str]) -> np.ndarray:
     return np.concatenate(out)
 
 
-def score(model, tokens, vectors: dict, captions: dict, tuning: bool) -> dict[str, dict]:
+def score(
+    model, tokens, vectors: dict, captions: dict, tuning: bool, locales=tuple(data.LOCALES)
+) -> dict[str, dict]:
     """Per-locale metrics of a student's queries against its teacher's photo vectors."""
     keep = experiment.reporting(vectors["ids"]) != tuning
     out = {}
-    for locale, language in data.LOCALES.items():
+    for locale in locales:
+        language = data.LOCALES[locale]
         mine = {
             "images": vectors["images"],
             f"{language}/image": vectors[f"{language}/image"],
@@ -124,34 +127,56 @@ def score(model, tokens, vectors: dict, captions: dict, tuning: bool) -> dict[st
 
 
 def macro(scores: dict[str, dict], metric: str = "nDCG@10") -> float:
-    return float(np.mean([s[metric].mean() for s in scores.values()]))
+    """The mean over languages, each counted once. zh-Hant is a conversion, so it is left out."""
+    return float(np.mean([s[metric].mean() for loc, s in scores.items() if loc in data.COUNTED]))
 
 
 class Setup:
-    """The corpus, tokenizer, targets and evaluation set for one teacher and vocabulary."""
+    """The corpus, tokenizer, targets and evaluation set for one teacher and vocabulary.
 
-    def __init__(self, teacher: str, vocabulary: int, filtered: bool = True):
-        pairs = rows(filtered)
+    `change` may edit the training pairs of any locale but English, whose texts are the targets.
+    `name` then names the tokenizer trained on the result.
+    """
+
+    def __init__(self, teacher: str, vocabulary: int, name: str = "filtered", change=None):
+        pairs = rows()
         english = [source for source, _ in pairs["en"]]
+        if change:
+            pairs = change(pairs)
+        self.locales = [locale for locale in data.LOCALES if locale in pairs]
         self.counts = {locale: len(texts) for locale, texts in pairs.items()}
-        self.tokens = tokenizer("filtered" if filtered else "raw", vocabulary, pairs)
+        self.tokens = tokenizer(name, vocabulary, pairs)
         self.texts = pack(self.tokens, pairs, {e: i for i, e in enumerate(english)})
         self.targets = teacher_vectors(teacher, english)
-        self.vectors = encode.xm3600(teacher, [])
+        self.vectors = encode.xm3600(teacher, list(data.LOCALES.values()))
         self.captions = data.xm3600_captions(list(data.LOCALES.values()))
 
     def score(self, model, tuning: bool) -> dict[str, dict]:
-        return score(model, self.tokens, self.vectors, self.captions, tuning)
+        return score(model, self.tokens, self.vectors, self.captions, tuning, self.locales)
 
-    def train(self, name: str, *, width: int = 384, depth: int, steps: int, seed: int = 1):
-        """Trains a student from random weights and returns it, ready for scoring."""
+    def train(
+        self, name: str, *, width=384, depth: int, steps: int, seed=1, every=2000, best=False
+    ):
+        """Trains a student from random weights and returns it, ready for scoring.
+
+        With `best`, it returns the weights that scored highest on the tuning photos.
+        """
         import torch
 
         torch.manual_seed(seed)
         out = self.targets.shape[1]
         model = student.TextStudent(self.tokens.vocab_size(), out, width, depth)
-        student.train(
-            model, self.texts, self.targets, data.CACHE / "students" / name,
-            lambda m: round(macro(self.score(m, tuning=True)), 4), steps=steps, seed=seed,
+        folder = data.CACHE / "students" / name
+        self.history = student.train(
+            model, self.texts, self.targets, folder, self.by_locale,
+            steps=steps, seed=seed, every=every,
         )  # fmt: skip
+        if best:
+            model.load_state_dict(torch.load(folder / "best.pt", weights_only=True))
         return model.eval()
+
+    def by_locale(self, model) -> dict[str, float]:
+        """nDCG@10 on the tuning photos: the mean, then every locale."""
+        scores = self.score(model, tuning=True)
+        each = {locale: round(float(s["nDCG@10"].mean()), 4) for locale, s in scores.items()}
+        return {"mean": round(macro(scores), 4), **each}

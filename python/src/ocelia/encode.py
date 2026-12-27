@@ -109,12 +109,15 @@ def xm3600(name: str, languages: list[str]) -> dict[str, np.ndarray]:
     (the index of each caption's image).
     """
     path = data.CACHE / "vectors" / f"{name}-{data.sources()[name]['revision'][:12]}.npz"
-    if not path.exists():
+    out = dict(np.load(path)) if path.exists() else {}
+    missing = [language for language in languages if language not in out]
+    if missing or not out:
         model = load(name)
-        ids, images = embed_images(model, data.xm3600_images())
-        index = {image: i for i, image in enumerate(ids)}
-        out = {"ids": np.array(ids), "images": images}
-        for language, pairs in data.xm3600_captions(languages).items():
+        if not out:
+            ids, images = embed_images(model, data.xm3600_images())
+            out = {"ids": np.array(ids), "images": images}
+        index = {image: i for i, image in enumerate(out["ids"])}
+        for language, pairs in data.xm3600_captions(missing).items():
             out[language] = embed_texts(model, [text for _, text in pairs])
             out[f"{language}/image"] = np.array([index[image] for image, _ in pairs])
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -123,4 +126,4 @@ def xm3600(name: str, languages: list[str]) -> dict[str, np.ndarray]:
         part.rename(path)
         del model
         torch.cuda.empty_cache()
-    return dict(np.load(path))
+    return out

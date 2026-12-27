@@ -41,7 +41,7 @@ The required set below is the first adopter's shipped locales. Adding a locale a
 | zh-Hans, zh-Hant  | No spaces, 1–2 character words, variant characters | Short fragments; queries across the two scripts     |
 | ja                | No spaces, three scripts, width variants           | Kana and kanji spelling pairs                       |
 | ko                | Particles on words, composed and decomposed forms  | Particle-bearing queries                            |
-| fr, es, it, pt-BR | Diacritics, elision, inflection                    | With and without diacritics                         |
+| fr, es, it, pt    | Diacritics, elision, inflection                    | With and without diacritics                         |
 | de                | Compounds, umlauts, `ß`                            | Part of a compound; `ae`, `oe`, `ue`, `ss`          |
 | ru                | Inflection, `ё` and `е`                            | Oblique cases                                       |
 | hi                | Combining signs, nukta                             | Canonically equivalent spellings                    |
@@ -105,10 +105,10 @@ A dataset is admitted only under a permitted licence ([release-manifest.md](rele
 | Dataset                                                      | Covers                                                                                                                         | Licence check                                                                                                                                                                     | State       |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | [Crossmodal-3600](https://google.github.io/crossmodal-3600/) | 3,600 images, 36 languages: ar, de, en, es, fr, hi, it, ja, ko, pt, ru and zh-Hans ([paper](https://arxiv.org/abs/2205.12522)) | Annotations CC BY 4.0. Images [CC BY 2.0](https://www.research.google/blog/crossmodal-3600-multilingual-reference-captions-for-geographically-diverse-images/), to check per file | To verify   |
-| Contributed set                                              | All locales, with zh-Hant and pt-BR written natively                                                                           | Granted to the project                                                                                                                                                            | To collect  |
+| Contributed set                                              | All locales, with zh-Hant written natively                                                                                 | Granted to the project                                                                                                                                                            | To collect  |
 | Synthetic text                                               | All locales                                                                                                                    | Project licence                                                                                                                                                                   | To generate |
 
-Crossmodal-3600 has no zh-Hant set and one undivided Portuguese set. Neither locale passes without the contributed set. Its captions are descriptions, so they overstate quality against short real queries.
+Crossmodal-3600 has no zh-Hant set. Until the contributed set exists, zh-Hant is scored on the Simplified captions converted by software. That tests the script and not the wording, so zh-Hant cannot pass on it. The Portuguese set does not say whether it is European or Brazilian, so Ocelia claims Portuguese only, and the difference is unmeasured. Its captions are descriptions, so they overstate quality against short real queries.
 
 ## Targets and Gates
 

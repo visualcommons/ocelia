@@ -37,12 +37,20 @@ def test_training_learns_and_resumes(tmp_path):
 
     def run(steps):
         return student.train(
-            small(), texts, targets, tmp_path, lambda m: 0, steps=steps, batch=32, every=100
+            small(),
+            texts,
+            targets,
+            tmp_path,
+            lambda m: {"mean": 0},
+            steps=steps,
+            batch=32,
+            every=100,
         )
 
     run(100)
     history = run(300)
     assert [h["step"] for h in history] == [100, 200, 300]
+    assert (tmp_path / "best.pt").exists()
     assert history[-1]["loss"] < history[0]["loss"] / 2
 
 

@@ -13,8 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).parents[3]
 CACHE = Path(os.environ.get("OCELIA_CACHE", "~/.cache/ocelia")).expanduser()
 
-# Ocelia locale -> Crossmodal-3600 language. There is no zh-Hant set, and `pt` mixes
-# European and Brazilian Portuguese.
+# Ocelia locale -> Crossmodal-3600 language. `pt` does not say which Portuguese it is. There
+# is no zh-Hant set, so `zh-Hant` is the `zh` one converted to Traditional characters. That
+# tests the script, not how people in Taiwan or Hong Kong write.
 LOCALES = {
     "ar": "ar",
     "de": "de",
@@ -28,7 +29,10 @@ LOCALES = {
     "pt": "pt",
     "ru": "ru",
     "zh-Hans": "zh",
+    "zh-Hant": "zh-Hant",
 }
+# Counted in a mean over languages. Converted captions would count Chinese twice.
+COUNTED = [locale for locale in LOCALES if locale != "zh-Hant"]
 
 
 @cache
@@ -68,6 +72,8 @@ def is_tuning(image_id: str) -> bool:
 
 def xm3600_captions(languages: list[str]) -> dict[str, list[tuple[str, str]]]:
     """(image id, caption) pairs per Crossmodal-3600 language."""
+    import opencc
+
     captions = {language: [] for language in languages}
     with zipfile.ZipFile(file("xm3600_captions")) as z, z.open("captions.jsonl") as lines:
         for line in lines:
@@ -76,6 +82,10 @@ def xm3600_captions(languages: list[str]) -> dict[str, list[tuple[str, str]]]:
             for language in languages:
                 texts = row.get(language, {}).get("caption", [])
                 captions[language] += [(image, text) for text in texts]
+    if "zh-Hant" in captions:
+        convert = opencc.OpenCC("s2twp").convert
+        simplified = xm3600_captions(["zh"])["zh"]
+        captions["zh-Hant"] = [(image, convert(text)) for image, text in simplified]
     return captions
 
 
