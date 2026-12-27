@@ -1,6 +1,7 @@
 """Training photos from PD12M: small copies, packed into a few large files.
 
 `python -m ocelia.photos <count>` downloads them and resumes where it stopped.
+`python -m ocelia.photos squares` then makes the square copies that a photo student reads.
 """
 
 import json
@@ -18,6 +19,7 @@ FOLDER = data.CACHE / "photos"
 SHORT = 384  # Pixels on the short side: what the teacher sees.
 QUALITY = 90
 MEGAPIXELS = 2  # Larger originals are skipped. They take six times as long to download.
+SQUARE = 256  # Pixels per side of a photo student's input.
 PACK = 5_000  # Photos tried per file.
 
 
@@ -81,9 +83,31 @@ def download(count: int) -> None:
     print(f"{have:,} photos", flush=True)
 
 
-def packs() -> list:
+def packs(squares: bool = False) -> list:
     """The index files of whole packs, in order."""
-    return sorted(FOLDER.glob("*.json"))
+    return sorted((FOLDER / "squares" if squares else FOLDER).glob("*.json"))
+
+
+def squares() -> None:
+    """Squashes every photo to the student's input size once, as decoding is slow."""
+    import ocelia_native
+
+    (FOLDER / "squares").mkdir(exist_ok=True)
+    with ThreadPoolExecutor(4) as pool:
+        for index in packs():
+            out = FOLDER / "squares" / index.name
+            if out.exists():
+                continue
+            rows, offset = [], 0
+            names, jpegs = zip(*read(index), strict=True)
+            with out.with_suffix(".bin").open("wb") as pack:
+                small = pool.map(lambda jpeg: ocelia_native.square_jpeg(jpeg, SQUARE, 95), jpegs)
+                for name, jpeg in zip(names, small, strict=True):
+                    pack.write(jpeg)
+                    rows.append([name, offset, len(jpeg)])
+                    offset += len(jpeg)
+            out.write_text(json.dumps(rows))
+            print(f"squares {index.stem} {offset / 1e6:.0f} MB", flush=True)
 
 
 def read(index) -> list[tuple[str, bytes]]:
@@ -93,4 +117,4 @@ def read(index) -> list[tuple[str, bytes]]:
 
 
 if __name__ == "__main__":
-    download(int(sys.argv[1]))
+    squares() if sys.argv[1] == "squares" else download(int(sys.argv[1]))

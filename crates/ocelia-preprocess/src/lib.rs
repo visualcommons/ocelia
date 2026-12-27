@@ -87,10 +87,15 @@ pub fn resize(
         return Err(BadFrame);
     }
     let mut wide = vec![0; to_width * height * 3];
-    for (x, k) in kernels(width, to_width, filter).iter().enumerate() {
-        for y in 0..height {
-            for c in 0..3 {
-                wide[(y * to_width + x) * 3 + c] = k.apply(|i| rgb[(y * width + i) * 3 + c]);
+    // Row by row, because neighbours in a row are neighbours in memory.
+    let across = kernels(width, to_width, filter);
+    for (from, to) in rgb
+        .chunks_exact(width * 3)
+        .zip(wide.chunks_exact_mut(to_width * 3))
+    {
+        for (px, k) in to.chunks_exact_mut(3).zip(&across) {
+            for (c, v) in px.iter_mut().enumerate() {
+                *v = k.apply(|i| from[i * 3 + c]);
             }
         }
     }

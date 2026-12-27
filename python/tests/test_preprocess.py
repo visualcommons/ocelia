@@ -63,3 +63,14 @@ def test_shrinking_sets_the_short_side_and_never_enlarges():
     assert small[100, 500, 0] <= 2
     same = ocelia_native.decode_jpeg(ocelia_native.shrink_jpeg(source.getvalue(), 700, 90))
     assert same.shape == (600, 900, 3)
+
+
+def test_a_square_copy_equals_what_the_model_would_see():
+    source = io.BytesIO()
+    smooth = np.linspace(0, 255, 500, dtype=np.uint8)
+    Image.fromarray(np.stack([np.tile(smooth, (300, 1))] * 3, -1)).save(source, "JPEG", quality=95)
+    square = ocelia_native.decode_jpeg(ocelia_native.square_jpeg(source.getvalue(), 64, 95))
+    frame = ocelia_native.decode_jpeg(source.getvalue())
+    direct = ocelia_native.preprocess(frame, 64, "bilinear", "squash", [0.5] * 3, [0.5] * 3)
+    assert square.shape == (64, 64, 3)
+    np.testing.assert_allclose(square.transpose(2, 0, 1) / 127.5 - 1, direct, atol=0.03)

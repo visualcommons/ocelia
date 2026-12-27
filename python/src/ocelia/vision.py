@@ -10,7 +10,7 @@ from torch import nn
 
 from ocelia import data, encode, photos, student
 
-SIZE = 256  # Pixels per side of the student's input.
+SIZE = photos.SQUARE
 SPEC = {"size": SIZE, **encode.SIGLIP}
 
 
@@ -59,11 +59,11 @@ def targets(teacher: str) -> np.ndarray:
 
 
 class Photos:
-    """The training photos, read straight from their packs."""
+    """The square copies of the training photos, read straight from their packs."""
 
     def __init__(self):
         self.packs, self.where = [], []
-        for number, index in enumerate(photos.packs()):
+        for number, index in enumerate(photos.packs(squares=True)):
             self.packs.append(np.memmap(index.with_suffix(".bin"), np.uint8, "r"))
             self.where += [(number, at, size) for _, at, size in json.loads(index.read_text())]
         self.pool = ThreadPoolExecutor(4)
@@ -76,9 +76,16 @@ class Photos:
         return self.packs[pack][at : at + size].tobytes()
 
     def pixels(self, rows: np.ndarray) -> torch.Tensor:
-        """Model inputs for some photos, each mirrored half of the time."""
-        images = np.stack(list(self.pool.map(lambda r: prepare(self.jpeg(r)), rows)))
-        return torch.from_numpy(images)
+        """Photos × 3 × size × size bytes. `scaled` makes model inputs of them."""
+        import ocelia_native
+
+        images = self.pool.map(lambda row: ocelia_native.decode_jpeg(self.jpeg(row)), rows)
+        return torch.from_numpy(np.stack(list(images))).permute(0, 3, 1, 2)
+
+
+def scaled(pixels: torch.Tensor) -> torch.Tensor:
+    """What `ocelia-preprocess` does after resizing, on the GPU: bytes to the range -1 to 1."""
+    return pixels.cuda(non_blocking=True).float() / 127.5 - 1
 
 
 def familiar(vectors: np.ndarray, evaluation: np.ndarray, limit: float = 0.95) -> np.ndarray:
@@ -114,7 +121,7 @@ def train(name, source, vectors, rows, evaluate, *, steps, batch=256, seed=1, ev
         total = 0.0
         for part, goal in zip(pixels.split(128), teacher.split(128), strict=True):
             with torch.autocast("cuda", torch.bfloat16):
-                out = model(part.cuda(non_blocking=True))
+                out = model(scaled(part))
             loss = student.distil_loss(out.float(), goal, others) * len(part) / batch
             loss.backward()
             total += loss.detach()

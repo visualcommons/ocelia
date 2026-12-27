@@ -59,6 +59,30 @@ fn preprocess<'py>(
     PyArray1::from_vec(py, out).reshape([3, size, size])
 }
 
+/// Decodes a JPEG, resizes it to what `to` makes of its width and height, and encodes it.
+fn resized(
+    jpeg: &[u8],
+    quality: u8,
+    to: impl Fn(usize, usize) -> (usize, usize),
+) -> Result<Vec<u8>, String> {
+    let image: ImageBuf<Rgb8> = JpegDecoder::new()
+        .decode_image(jpeg)
+        .map_err(|e| e.to_string())?;
+    let (width, height) = (image.width() as usize, image.height() as usize);
+    let (w, h) = to(width, height);
+    let rgb = image.into_samples();
+    let small = ocelia_preprocess::resize(&rgb, width, height, w, h, Filter::Bilinear)
+        .map_err(|e| e.to_string())?;
+    let size = Dimensions::new(w as u32, h as u32).map_err(|e| e.to_string())?;
+    let view = ImageRef::<Rgb8>::new(&small, size).map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    JpegEncoder::new()
+        .with_quality(quality)
+        .encode_image(view, &mut out)
+        .map_err(|e| e.to_string())?;
+    Ok(out)
+}
+
 /// Re-encodes a JPEG with its short side at `short` pixels. A smaller one keeps its size.
 #[pyfunction]
 fn shrink_jpeg<'py>(
@@ -67,33 +91,32 @@ fn shrink_jpeg<'py>(
     short: usize,
     quality: u8,
 ) -> PyResult<Bound<'py, PyBytes>> {
-    let run = || -> Result<Vec<u8>, String> {
-        let image: ImageBuf<Rgb8> = JpegDecoder::new()
-            .decode_image(jpeg)
-            .map_err(|e| e.to_string())?;
-        let (width, height) = (image.width() as usize, image.height() as usize);
+    let to = |width: usize, height: usize| {
         let least = width.min(height).max(1);
-        let to = |side: usize| {
+        let side = |n: usize| {
             if least <= short {
-                side
+                n
             } else {
-                (side * short + least / 2) / least
+                (n * short + least / 2) / least
             }
         };
-        let (w, h) = (to(width), to(height));
-        let rgb = image.into_samples();
-        let small = ocelia_preprocess::resize(&rgb, width, height, w, h, Filter::Bilinear)
-            .map_err(|e| e.to_string())?;
-        let size = Dimensions::new(w as u32, h as u32).map_err(|e| e.to_string())?;
-        let view = ImageRef::<Rgb8>::new(&small, size).map_err(|e| e.to_string())?;
-        let mut out = Vec::new();
-        JpegEncoder::new()
-            .with_quality(quality)
-            .encode_image(view, &mut out)
-            .map_err(|e| e.to_string())?;
-        Ok(out)
+        (side(width), side(height))
     };
-    let out = py.detach(run).map_err(invalid)?;
+    let out = py.detach(|| resized(jpeg, quality, to)).map_err(invalid)?;
+    Ok(PyBytes::new(py, &out))
+}
+
+/// Re-encodes a JPEG squashed to `size` × `size` pixels.
+#[pyfunction]
+fn square_jpeg<'py>(
+    py: Python<'py>,
+    jpeg: &[u8],
+    size: usize,
+    quality: u8,
+) -> PyResult<Bound<'py, PyBytes>> {
+    let out = py
+        .detach(|| resized(jpeg, quality, |_, _| (size, size)))
+        .map_err(invalid)?;
     Ok(PyBytes::new(py, &out))
 }
 
@@ -101,5 +124,6 @@ fn shrink_jpeg<'py>(
 fn ocelia_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(decode_jpeg, m)?)?;
     m.add_function(wrap_pyfunction!(shrink_jpeg, m)?)?;
+    m.add_function(wrap_pyfunction!(square_jpeg, m)?)?;
     m.add_function(wrap_pyfunction!(preprocess, m)?)
 }
