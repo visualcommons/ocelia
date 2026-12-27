@@ -90,6 +90,8 @@ So splitting makes a model stronger for its size, but not in every language. On 
 
 **Decision.** Keep one model for all languages for now. A pack halves the download and suits German, Arabic and English, but it does not solve Korean and Hindi, and it adds a model to train, test and ship for every language. Packs remain an option if size becomes the limit, because they search the same photo index.
 
+Superseded on 2026-12-27: the project chose packs, picked by the user's locale. Training cost is acceptable, and a pack must match the shared model in its language before release. See “Text Packs” in docs/runtime-and-pipelines.md.
+
 **Limits**
 
 - The packs differ from the small shared model in more than their languages. They have 10 layers instead of 6, half the word pieces, and more training per language. The gains belong to that whole recipe, and part of them might be had in a shared model that trains longer.

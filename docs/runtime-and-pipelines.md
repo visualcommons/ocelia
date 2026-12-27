@@ -61,6 +61,15 @@ There is no project registry. A host picks a release and pins it.
 
 Weights are not bundled in crates or packages. A host may bundle them in its own app, under Apache-2.0 with NOTICE.
 
+## Text Packs
+
+**Decided 2026-12-27, not built.** The text tower ships as packs, each for one language plus English. Simplified and Traditional Chinese share a pack.
+
+1. The host picks a pack from the user's locale, fetches it on demand, and tells the user which languages search is tuned for. The user can choose another.
+2. A pack follows the language a person types, not what their photos show. All packs of a lineage search the same photo vectors, so changing packs never re-indexes a library.
+3. A pack is released only if it searches at least as well in its language as the best shared model. In experiment 009, German and Arabic passed at half the shared model's size. Korean and Hindi did not, so they still need better training text or a larger pack.
+4. What a pack does with a language it was not trained on is unmeasured. The host should not promise it.
+
 ## Generation Cutover
 
 A new lineage must not break the index a host already has. Ocelia cannot enforce this, because it stores nothing. It is the procedure hosts are advised to follow, and the reference client follows it.
