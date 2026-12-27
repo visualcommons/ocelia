@@ -33,6 +33,25 @@ method {
   success = "On the mean over 12 languages the average is not below So400m, and no language is below it with an interval wholly below zero."
 }
 
+results {
+  finding = """
+    The hypothesis holds. With the averaged queries, 94.0% of the first ten photos match, against 86.3% for So400m. The gain of 0.077 lies wholly above zero.
+
+    Every language gains clearly except English, which is level at 0.957 against 0.965. The loss of 0.068 that MEXMA-SigLIP 2 had there is gone. Hindi rises from 0.727 to 0.917.
+
+    The average also beats both of its parts, 0.878 and 0.900. The two text models seem to make different mistakes, so each corrects the other.
+    """
+  decision = """
+    Both small models now copy this teacher: MEXMA-SigLIP 2's vectors for photos, and the average of both text models for text.
+    """
+  limits {
+    "The judge is a model, and it accepted 7 of 34 mismatches in experiment 015. Its errors apply to every column."
+    "Scores near 1 leave little room, so this test will not separate better teachers. It needs harder queries, such as one particular photo."
+    "An agent wrote the queries, and the photos hold no screenshots and end in 2014."
+    "Both text models are far too large for a phone. Averaging is a way to make training targets, not something a phone would do."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/017-averaged-teacher-on-phones/run.py"
   seed = 1
