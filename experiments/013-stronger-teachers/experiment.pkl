@@ -33,6 +33,27 @@ method {
   success = "MEXMA-SigLIP 2's mean is at least 0.03 above So400m's, and no language is worse with an interval wholly below zero."
 }
 
+results {
+  finding = """
+    The hypothesis fails on its second condition. MEXMA-SigLIP 2 scores 0.823 on the mean against 0.766, well over the 0.03 asked for. But English, Spanish, Portuguese and Italian lose 0.008 to 0.026, with intervals wholly below zero.
+
+    The gain is where So400m is weak: Hindi rises from 0.309 to 0.643, Japanese from 0.680 to 0.862, and both forms of Chinese by more than 0.13. Arabic and Korean gain too. So much of what looked like hard languages was a weak teacher.
+
+    Qwen3-VL-Embedding is better than So400m in Hindi, Japanese and Chinese, and best of all in Chinese. It loses in most European languages, and its mean is 0.785.
+
+    The published test gives 0.624 from text to photo, which matches the authors' 0.625. From photo to text it gives 0.676 against their 0.600. They do not define their measure, so that difference is unexplained.
+    """
+  decision = """
+    So400m is no longer the settled teacher. Do not switch yet: first see how both do on phone photos with short queries (experiment 015), and whether one photo space can serve every language without the losses in English, Spanish, Portuguese and Italian (experiment 016).
+    """
+  limits {
+    "The test photos come from the web and the queries are full descriptions. All three models may have been trained on photos like these."
+    "The models see photos at different sizes. MEXMA-SigLIP 2 reads 512 × 512 pixels and So400m 384 × 384, so part of the difference may come from the size."
+    "Qwen3-VL-Embedding was given its default instruction. A better instruction may help it."
+    "A better teacher does not guarantee a better small model."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/013-stronger-teachers/run.py"
   seed = 1
