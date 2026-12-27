@@ -1,6 +1,6 @@
 # Risks
 
-Each risk below could stop Ocelia or make it unusable. Each has a mitigation. None of the mitigations is in place, because nothing is built.
+Each risk below could stop Ocelia or make it unusable. Each has a mitigation. None of the mitigations is in place, because no part of the product is built yet.
 
 ## 1. Licence-clean data is the binding constraint
 
