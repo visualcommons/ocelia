@@ -1,6 +1,7 @@
 """The photo student: a small vision transformer trained to copy a teacher's photo vectors."""
 
 import json
+import mmap
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -64,7 +65,9 @@ class Photos:
     def __init__(self):
         self.packs, self.where = [], []
         for number, index in enumerate(photos.packs(squares=True)):
-            self.packs.append(np.memmap(index.with_suffix(".bin"), np.uint8, "r"))
+            pack = np.memmap(index.with_suffix(".bin"), np.uint8, "r")
+            pack._mmap.madvise(mmap.MADV_RANDOM)  # Reading ahead halves the speed.
+            self.packs.append(pack)
             self.where += [(number, at, size) for _, at, size in json.loads(index.read_text())]
         self.pool = ThreadPoolExecutor(4)
 

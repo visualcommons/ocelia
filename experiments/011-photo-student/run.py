@@ -24,14 +24,14 @@ for language in LANGUAGES:  # The averaged teacher of experiment 016.
 ids = evaluation["mexma_siglip2"]["ids"]
 assert (ids == evaluation["siglip2_b16"]["ids"]).all()
 keep = experiment.reporting(ids)
-vectors = {name: vision.targets(name) for name in evaluation}
-assert all(len(v) == len(source) for v in vectors.values())
-seen = vision.familiar(vectors["mexma_siglip2"], evaluation["mexma_siglip2"]["images"])
+seen = vision.familiar(vision.targets("mexma_siglip2"), evaluation["mexma_siglip2"]["images"])
 usable = np.random.default_rng(SEED).permutation(np.flatnonzero(~seen))
 print(f"{len(source):,} photos, {seen.sum()} left out as copies of test photos", flush=True)
 
 jpegs = dict(data.xm3600_images())
-pixels = torch.empty(len(ids), 3, vision.SIZE, vision.SIZE, dtype=torch.half)  # Saves 1.4 GB.
+# In a file, so that the system can drop them from memory during training.
+shape = (len(ids), 3, vision.SIZE, vision.SIZE)
+pixels = torch.from_numpy(np.memmap(data.CACHE / "011-pixels.bin", np.float16, "w+", shape=shape))
 for row, photo in enumerate(source.pool.map(vision.prepare, (jpegs[i] for i in ids))):
     pixels[row] = torch.from_numpy(photo)
 del jpegs
@@ -53,7 +53,7 @@ def mean(scores):
 
 
 def on_tuning(model, teacher):
-    photos = np.zeros((len(ids), vectors[teacher].shape[1]), np.float32)
+    photos = np.zeros_like(evaluation[teacher]["images"], np.float32)
     photos[~keep] = vision.embed(model, pixels[torch.from_numpy(~keep)])
     scores = search(photos, teacher, ~keep)
     return {"mean": round(mean(scores), 4), **{k: round(v.mean(), 4) for k, v in scores.items()}}
@@ -62,8 +62,10 @@ def on_tuning(model, teacher):
 results = {f"Teacher {t}": search(evaluation[t]["images"], t, keep) for t in evaluation}
 sizes = {}
 for name, teacher in RUNS.items():
+    vectors = vision.targets(teacher)
+    assert len(vectors) == len(source)
     model = vision.train(
-        f"011-{teacher}", source, vectors[teacher], usable,
+        f"011-{teacher}", source, vectors, usable,
         lambda m, teacher=teacher: on_tuning(m, teacher), steps=STEPS, seed=SEED,
     )  # fmt: skip
     small = copy.deepcopy(model)
