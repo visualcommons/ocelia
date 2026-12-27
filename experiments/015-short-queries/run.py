@@ -125,16 +125,26 @@ def seen(query: str) -> int:
     return sum(bool(word.search(caption)) for caption in corpus.english(1_000_000))
 
 
-def report() -> None:
-    found = json.loads((FOLDER / "found.json").read_text())
+def judge_limit() -> tuple[float, dict[str, float]]:
+    """The score above which the judge's verdict counts as a match, and all its scores.
+
+    The first half of the labels sets the limit. The second half tests it.
+    """
     scores = json.loads((FOLDER / "scores.json").read_text())
     labels = json.loads((FOLDER / "labels.json").read_text())
+    half = drawn()[: LABELS // 2]
+    truth, value = np.array([labels[p] for p in half], bool), np.array([scores[p] for p in half])
+    return max(np.sort(value), key=lambda x: ((value >= x) == truth).mean()), scores
+
+
+def report() -> None:
+    found = json.loads((FOLDER / "found.json").read_text())
+    labels = json.loads((FOLDER / "labels.json").read_text())
+    limit, scores = judge_limit()
     pairs = drawn()
     truth = np.array([labels[p] for p in pairs], bool)
     value = np.array([scores[p] for p in pairs])
-    half = len(pairs) // 2  # The first half sets the limit, the second half tests it.
-    limits = np.sort(value[:half])
-    limit = max(limits, key=lambda x: ((value[:half] >= x) == truth[:half]).mean())
+    half = len(pairs) // 2
     said, true = value[half:] >= limit, truth[half:]
 
     def right(name, locale):
