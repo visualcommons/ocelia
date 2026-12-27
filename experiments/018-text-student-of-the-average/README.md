@@ -38,8 +38,41 @@ Data:
 
 ## Results
 
-Not run yet.
+The hypothesis holds. The small model rises from 0.633 to 0.717 on the mean, a gain of 0.084 against the 0.02 asked for. Every language gains between 0.058 and 0.112, with intervals wholly above zero. Nothing changed but the training targets and the photo vectors searched.
+
+The gain is nearly as large as the teacher's own, 0.099. Experiment 016 expected it to follow the teacher's small gain in English, and that was wrong. English itself gained 0.073 in the small model and only 0.032 in the teacher. This run cannot say whether better photo vectors or better text targets did more.
+
+The small model is now within 0.05 of So400m itself, which scored 0.766.
+
+**Small text model, 8 bits, nDCG@10. Each searches its own teacher's photo vectors**
+
+| Locale | Copy of So400m (010) | Copy of the average | Gain | The averaged teacher itself |
+| --- | --- | --- | --- | --- |
+| Mean of 12 | 0.633 | 0.717 | +0.084 | 0.865 |
+| ar | 0.554 | 0.626 | 0.073 [0.064, 0.081] | 0.830 |
+| de | 0.655 | 0.767 | 0.112 [0.103, 0.119] | 0.933 |
+| en | 0.639 | 0.712 | 0.073 [0.065, 0.081] | 0.807 |
+| es | 0.656 | 0.742 | 0.086 [0.079, 0.094] | 0.874 |
+| fr | 0.698 | 0.789 | 0.090 [0.083, 0.098] | 0.918 |
+| hi | 0.451 | 0.513 | 0.063 [0.055, 0.071] | 0.636 |
+| it | 0.655 | 0.762 | 0.107 [0.099, 0.115] | 0.928 |
+| ja | 0.675 | 0.757 | 0.082 [0.074, 0.091] | 0.896 |
+| ko | 0.594 | 0.673 | 0.079 [0.071, 0.088] | 0.879 |
+| pt | 0.667 | 0.741 | 0.073 [0.065, 0.081] | 0.878 |
+| ru | 0.644 | 0.745 | 0.101 [0.092, 0.110] | 0.928 |
+| zh-Hans | 0.714 | 0.778 | 0.064 [0.055, 0.072] | 0.871 |
+| zh-Hant | 0.723 | 0.781 | 0.058 [0.050, 0.066] | 0.868 |
+
+**Decision.** The text model copies the averaged teacher from now on. Text packs and further captions should be trained on it.
+
+**Limits**
+
+- It keeps 83% of its teacher's score, about the same share as before. Korean and Arabic keep the least, 77% and 75%.
+- The photo vectors still come from the full MEXMA-SigLIP 2. What a small photo model loses is measured in experiment 011.
+- Each model was trained once.
 
 ## Reproduce
 
 `uv run --project python --group lab python experiments/018-text-student-of-the-average/run.py` with seed 1.
+
+Ran at commit `0ed50f552c04` on AMD Ryzen 7 7800X3D 8-Core Processor, AMD Radeon RX 7900 XT, Linux.

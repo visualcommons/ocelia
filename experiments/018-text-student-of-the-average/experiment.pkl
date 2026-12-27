@@ -38,6 +38,24 @@ method {
   success = "The mean rises by at least 0.02, and no counted language falls with an interval wholly below zero."
 }
 
+results {
+  finding = """
+    The hypothesis holds. The small model rises from 0.633 to 0.717 on the mean, a gain of 0.084 against the 0.02 asked for. Every language gains between 0.058 and 0.112, with intervals wholly above zero. Nothing changed but the training targets and the photo vectors searched.
+
+    The gain is nearly as large as the teacher's own, 0.099. Experiment 016 expected it to follow the teacher's small gain in English, and that was wrong. English itself gained 0.073 in the small model and only 0.032 in the teacher. This run cannot say whether better photo vectors or better text targets did more.
+
+    The small model is now within 0.05 of So400m itself, which scored 0.766.
+    """
+  decision = """
+    The text model copies the averaged teacher from now on. Text packs and further captions should be trained on it.
+    """
+  limits {
+    "It keeps 83% of its teacher's score, about the same share as before. Korean and Arabic keep the least, 77% and 75%."
+    "The photo vectors still come from the full MEXMA-SigLIP 2. What a small photo model loses is measured in experiment 011."
+    "Each model was trained once."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/018-text-student-of-the-average/run.py"
   seed = 1
