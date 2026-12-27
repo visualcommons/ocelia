@@ -43,13 +43,32 @@ def jpeg(row: int) -> bytes:
         return file.read(size)
 
 
-def small_model():
+def small_model(name: str = "010-more"):
     tokens = distil.tokenizer("010-more", 64_000, {})
     model = student.TextStudent(tokens.vocab_size(), 1152, 384, 12).cuda()
-    saved = data.CACHE / "students" / "010-more" / "last.pt"
+    saved = data.CACHE / "students" / name / "last.pt"
     model.load_state_dict(torch.load(saved, weights_only=True)["model"])
     student.quantise(model.eval())
     return lambda texts: distil.embed(model, tokens, texts)
+
+
+@torch.inference_mode()
+def verdicts(found: dict, known: dict | None = None) -> dict[str, float]:
+    """How strongly the judge prefers yes to no, for each photo found and not yet known."""
+    judge, scores = encode.Qwen(JUDGE), {}
+    head = judge.whole.lm_head.weight
+    yes, no = (judge.processor.tokenizer.convert_tokens_to_ids(w) for w in ("yes", "no"))
+    for number, query in enumerate(queries):
+        rows = {row for lists in found.values() for row in lists[number]}
+        rows = sorted(row for row in rows if f"{number}/{row}" not in (known or {}))
+        for start in range(0, len(rows), 16):
+            part = rows[start : start + 16]
+            chats = [CHAT.format(query=query["en"], photo=judge.PHOTO)] * len(part)
+            states = judge.states(chats, [judge.prepare(jpeg(row)) for row in part]).float()
+            values = (states @ (head[yes] - head[no]).float()).tolist()
+            scores |= {f"{number}/{row}": v for row, v in zip(part, values, strict=True)}
+        print(query["en"], len(rows), flush=True)
+    return scores
 
 
 def search() -> None:
@@ -74,19 +93,7 @@ def search() -> None:
         print(name, flush=True)
     (FOLDER / "found.json").write_text(json.dumps(found))
 
-    judge, scores = encode.Qwen(JUDGE), {}
-    head = judge.whole.lm_head.weight
-    yes, no = (judge.processor.tokenizer.convert_tokens_to_ids(w) for w in ("yes", "no"))
-    for number, query in enumerate(queries):
-        rows = sorted({row for lists in found.values() for row in lists[number]})
-        for start in range(0, len(rows), 16):
-            part = rows[start : start + 16]
-            chats = [CHAT.format(query=query["en"], photo=judge.PHOTO)] * len(part)
-            with torch.inference_mode():
-                states = judge.states(chats, [judge.prepare(jpeg(row)) for row in part]).float()
-                values = (states @ (head[yes] - head[no]).float()).tolist()
-            scores |= {f"{number}/{row}": v for row, v in zip(part, values, strict=True)}
-        print(query["en"], len(rows), flush=True)
+    scores = verdicts(found)
     (FOLDER / "scores.json").write_text(json.dumps(scores))
 
 

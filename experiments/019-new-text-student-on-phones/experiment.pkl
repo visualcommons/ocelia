@@ -1,0 +1,39 @@
+amends "../Experiment.pkl"
+
+import "../Sources.pkl"
+
+title = "019: Is the new small text model better on phone photos too?"
+
+context {
+  question = "Does the small text model that copies the averaged teacher also find more matching phone photos with short queries?"
+  why = """
+    Experiment 018 raised the small text model from 0.633 to 0.717, but on web photos with full descriptions. In experiment 015 the older model kept 96% of its teacher's quality on phone photos, was weak in Arabic, and missed receipts, fireworks and selfies.
+    """
+  hypothesis = """
+    The new model finds more matches than the old one on the mean, and Arabic gains clearly. Things that are rare in the training captions stay hard, because the captions did not change.
+    """
+}
+
+method {
+  models {
+    Sources.siglip2_so400m
+    Sources.siglip2_so400m_512
+    Sources.mexma_siglip2
+    Sources.qwen3_vl_reranker
+  }
+  data {
+    Sources.yfcc_albums
+  }
+  steps {
+    "Use the photos, the 60 queries in 13 locales, the judge and its limit from experiment 015."
+    "Search MEXMA-SigLIP 2's photo vectors with the small text model of experiment 018, rounded to 8 bits."
+    "Let the judge rate the photos it has not seen yet."
+  }
+  metric = "The share of the first ten photos that match, per language, with paired differences over the 60 queries."
+  success = "The mean over 12 languages and Arabic both rise, with intervals wholly above zero."
+}
+
+reproduce {
+  command = "uv run --project python --group lab python experiments/019-new-text-student-on-phones/run.py"
+  seed = 1
+}

@@ -40,20 +40,7 @@ if not path.exists():
     del images
     torch.cuda.empty_cache()
 
-    judge, scores = encode.Qwen(short.JUDGE), {}
-    known = json.loads((short.FOLDER / "scores.json").read_text())
-    head = judge.whole.lm_head.weight
-    yes, no = (judge.processor.tokenizer.convert_tokens_to_ids(w) for w in ("yes", "no"))
-    for number, query in enumerate(short.queries):
-        rows = {row for ranked in lists.values() for row in ranked[number]}
-        rows = sorted(row for row in rows if f"{number}/{row}" not in known)
-        for start in range(0, len(rows), 16):
-            part = rows[start : start + 16]
-            chats = [short.CHAT.format(query=query["en"], photo=judge.PHOTO)] * len(part)
-            with torch.inference_mode():
-                states = judge.states(chats, [judge.prepare(short.jpeg(r)) for r in part]).float()
-                values = (states @ (head[yes] - head[no]).float()).tolist()
-            scores |= {f"{number}/{row}": v for row, v in zip(part, values, strict=True)}
+    scores = short.verdicts(lists, json.loads((short.FOLDER / "scores.json").read_text()))
     path.write_text(json.dumps({"found": lists, "scores": scores}))
 
 new = json.loads(path.read_text())
