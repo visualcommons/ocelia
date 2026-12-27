@@ -1,0 +1,44 @@
+amends "../Experiment.pkl"
+
+import "../Sources.pkl"
+
+title = "015: Do short queries find phone photos?"
+
+context {
+  question = "When someone types one to three words, how many of the first ten photos match, in a collection of about 100,000 real phone photos?"
+  why = """
+    Every score so far comes from full descriptions of web photos. People type “dog beach”, and their photos are blurred, crooked and full of near-repeats. A choice of model made on the old test could be wrong for a camera roll. This is the interim test described in docs/test-set.md, until a proper one is collected.
+    """
+  hypothesis = """
+    The small text model keeps its share of So400m's quality on short queries. In experiment 005 that share was 84%.
+    """
+}
+
+method {
+  models {
+    Sources.siglip2_so400m
+    Sources.mexma_siglip2
+    Sources.qwen3_vl_reranker
+  }
+  data {
+    Sources.yfcc_albums
+    Sources.pd12m
+    Sources.localized_narratives
+    Sources.tatoeba_sentences
+    Sources.tatoeba_links
+  }
+  steps {
+    "Take 102,311 photos that people took on phones between about 2007 and 2014, whole libraries at a time, 256 owners. Search them as one collection."
+    "Search with 60 short queries in each of 13 locales, listed in queries.tsv. An agent wrote them, and no native speaker has checked them."
+    "Compare So400m, MEXMA-SigLIP 2, and the small text model of experiment 010 searching So400m's photo vectors."
+    "Let Qwen3-VL-Reranker judge whether each photo in a first ten matches the English form of the query."
+    "Label 240 of the judged photos by eye, without seeing the verdicts. Half of them set the judge's limit between match and mismatch. The other half measure how often it is wrong."
+  }
+  metric = "The share of the first ten photos that match, per language, with paired differences over the 60 queries."
+  success = "On the mean over 12 languages, the small text model reaches at least 84% of So400m's share."
+}
+
+reproduce {
+  command = "uv run --project python --group lab python experiments/015-short-queries/run.py report"
+  seed = 1
+}

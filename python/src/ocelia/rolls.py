@@ -120,6 +120,6 @@ def listing() -> None:
 
 if __name__ == "__main__":
     if sys.argv[1:]:
-        photos.download(chosen(), FOLDER / "photos", int(sys.argv[1]), checked, connections=12)
+        photos.download(chosen(), FOLDER / "phone", int(sys.argv[1]), checked, connections=12)
     else:
         listing()

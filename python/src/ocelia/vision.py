@@ -40,12 +40,12 @@ def prepare(jpeg: bytes) -> np.ndarray:
     return ocelia_native.preprocess(ocelia_native.decode_jpeg(jpeg), **SPEC)
 
 
-def targets(teacher: str) -> np.ndarray:
-    """The teacher's vector for every training photo, pack by pack, cached on disk."""
-    folder = data.CACHE / "vectors" / f"photos-{teacher}"
+def targets(teacher: str, source=photos.FOLDER) -> np.ndarray:
+    """The teacher's vector for every packed photo, by default the training photos, cached."""
+    folder = data.CACHE / "vectors" / f"{source.name}-{teacher}"
     folder.mkdir(parents=True, exist_ok=True)
     model, out = None, []
-    for index in photos.packs():
+    for index in sorted(source.glob("*.json")):
         path = folder / f"{index.stem}.npy"
         if not path.exists():
             model = model or encode.load(teacher)

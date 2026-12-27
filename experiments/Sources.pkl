@@ -46,6 +46,12 @@ pd12m = new Experiment.Source {
   revision = "867988b01138799b89d3ffdd5b4f7e1455951f32"
   licence = "CDLA-Permissive-2.0"
 }
+yfcc_albums = new Experiment.Source {
+  name = "YFCC100M photos taken on phones, CC BY 2.0 or public domain, listed by owner"
+  url = "https://huggingface.co/datasets/thaoshibe/YFCC100M-Albums"
+  revision = "2fe8a72bbc55c144e6c2edd78fce3db3d84a6f85"
+  licence = "CC-BY-2.0"
+}
 pd12m_photos = (pd12m) {
   name = "PD12M photos, public domain or CC0"
 }
