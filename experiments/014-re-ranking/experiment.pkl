@@ -1,0 +1,38 @@
+amends "../Experiment.pkl"
+
+import "../Sources.pkl"
+
+title = "014: How much could re-ranking add?"
+
+context {
+  question = "If a strong model reorders the first 30 photos, how much better does search get?"
+  why = """
+    Comparing vectors is fast, but it squeezes a photo into one list of numbers before the query is known. A re-ranker looks at the query and the photo together. In experiment 001 the right photo was among So400m's first 100 for 97% of queries and first for only 64%. This test uses a re-ranker far too large for a phone. If even that adds little, a small one is not worth building.
+    """
+  hypothesis = """
+    Re-ranking adds at least 0.05 nDCG@10 on the mean.
+    """
+}
+
+method {
+  models {
+    Sources.siglip2_so400m
+    Sources.qwen3_vl_reranker
+  }
+  data {
+    Sources.xm3600_captions
+    Sources.xm3600_images
+  }
+  steps {
+    "Draw 100 random queries per language and take So400m's first 30 of the reporting photos for each."
+    "Ask Qwen3-VL-Reranker whether each photo answers the query, and sort the 30 by how strongly it prefers yes to no."
+    "Compare the right photo's place before and after."
+  }
+  metric = "nDCG@10 per locale and its mean over 12 languages, with paired differences on the same queries."
+  success = "The mean rises by at least 0.05, and no language falls with an interval wholly below zero."
+}
+
+reproduce {
+  command = "uv run --project python --group lab python experiments/014-re-ranking/run.py"
+  seed = 1
+}

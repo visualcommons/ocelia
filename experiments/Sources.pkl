@@ -36,6 +36,10 @@ m2m100 = hf("facebook/m2m100_1.2B", "7b36184180524c1a1bbfa37f120a608046250b98", 
 qwen3_4b = hf("Qwen/Qwen3-4B", "1cfa9a7208912126459214e8b04321603b3df60c", "Apache-2.0", "undisclosed text")
 labse = hf("sentence-transformers/LaBSE", "836121a0533e5664b21c7aacc5d22951f2b8b25b", "Apache-2.0", "web text and translation pairs, licences unknown")
 
+mexma_siglip2 = hf("visheratin/mexma-siglip2", "0f9c76950b80e4d36a6c89cff8f0100300e71039", "MIT", "undisclosed; built on SigLIP 2 and MEXMA")
+qwen3_vl_embedding = hf("Qwen/Qwen3-VL-Embedding-2B", "9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda", "Apache-2.0", "undisclosed")
+qwen3_vl_reranker = hf("Qwen/Qwen3-VL-Reranker-2B", "4bd860ac4f15ad1897a214615cccc700f8f71818", "Apache-2.0", "undisclosed")
+
 pd12m = new Experiment.Source {
   name = "PD12M captions"
   url = "https://huggingface.co/datasets/Spawning/PD12M"

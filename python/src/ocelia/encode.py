@@ -71,8 +71,123 @@ class OpenClip:
         return self.model.encode_text(tokens["input_ids"].to(DEVICE))
 
 
+class _Pool(torch.nn.Module):
+    """MEXMA-SigLIP2's step from word states to one vector. Names follow its weight file."""
+
+    def __init__(self):
+        super().__init__()
+        nn = torch.nn
+        self.probe = nn.Parameter(torch.zeros(1, 1, 1024))
+        self.attention = nn.MultiheadAttention(1024, 16, batch_first=True)
+        self.layernorm = nn.LayerNorm(1024, eps=1e-5)
+        self.mlp = nn.ModuleDict({"fc1": nn.Linear(1024, 4304), "fc2": nn.Linear(4304, 1024)})
+        self.projector = nn.Linear(1024, 1152)
+
+    def forward(self, x, padding):
+        # The authors attend to padding too. Hiding it makes a text's vector its own.
+        x = self.attention(self.probe.expand(len(x), -1, -1), x, x, key_padding_mask=padding)[0]
+        inner = self.mlp["fc1"](self.layernorm(x))
+        return self.projector(x + self.mlp["fc2"](torch.nn.functional.silu(inner)))[:, 0]
+
+
+class Mexma:
+    """SigLIP 2's photo tower with the MEXMA text tower."""
+
+    def __init__(self, name: str):
+        from safetensors.torch import load_file
+        from transformers import (
+            AutoTokenizer,
+            SiglipVisionConfig,
+            SiglipVisionModel,
+            XLMRobertaConfig,
+            XLMRobertaModel,
+        )
+
+        path = data.model_path(name, ["*.json", "model.safetensors", "*.model"])
+        words = XLMRobertaConfig(
+            vocab_size=250_002, hidden_size=1024, num_hidden_layers=24, num_attention_heads=16,
+            intermediate_size=4096, max_position_embeddings=514, type_vocab_size=1,
+            layer_norm_eps=1e-5,
+        )  # fmt: skip
+        photo = SiglipVisionConfig(
+            hidden_size=1152, intermediate_size=4304, num_hidden_layers=27,
+            num_attention_heads=16, image_size=512, patch_size=16,
+        )  # fmt: skip
+        parts = {
+            "text_model.": XLMRobertaModel(words, add_pooling_layer=False),
+            "text_projector.": _Pool(),
+            "vision_model.": SiglipVisionModel(photo),
+        }
+        weights = load_file(f"{path}/model.safetensors")
+        for prefix, part in parts.items():
+            mine = {k.removeprefix(prefix): v for k, v in weights.items() if k.startswith(prefix)}
+            if (
+                prefix == "vision_model."
+                and "vision_model.post_layernorm.weight" in part.state_dict()
+            ):
+                mine = {prefix + k: v for k, v in mine.items()}
+            part.load_state_dict(mine)
+            part.to(DEVICE, torch.bfloat16).eval()
+        self.words, self.pool, self.photo = parts.values()
+        self.tokenizer = AutoTokenizer.from_pretrained(path)
+        self.spec = {"size": 512, **SIGLIP}
+
+    def images(self, pixels):
+        return self.photo(pixel_values=pixels.bfloat16()).pooler_output
+
+    def texts(self, texts):
+        tokens = self.tokenizer(
+            texts, padding=True, max_length=128, truncation=True, return_tensors="pt"
+        ).to(DEVICE)
+        states = self.words(**tokens).last_hidden_state
+        return self.pool(states, tokens["attention_mask"] == 0)
+
+
+class Qwen:
+    """Qwen3-VL as an embedding model: the state of the last token of a chat.
+
+    It takes photos of any shape, so its own processor prepares them.
+    """
+
+    PHOTO = "<|vision_start|><|image_pad|><|vision_end|>"
+    CHAT = (
+        "<|im_start|>system\n{instruction}<|im_end|>\n"
+        "<|im_start|>user\n{content}<|im_end|>\n<|im_start|>assistant\n"
+    )
+
+    def __init__(self, name: str):
+        from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
+
+        path = data.model_path(name, ["*.json", "*.jinja", "*.txt", "model.safetensors"])
+        whole = Qwen3VLForConditionalGeneration.from_pretrained(path, dtype=torch.bfloat16)
+        self.whole = whole.to(DEVICE).eval()
+        self.processor = AutoProcessor.from_pretrained(path, padding_side="left")
+        self.processor.image_processor.size = {
+            "shortest_edge": 4 * 32 * 32, "longest_edge": 768 * 32 * 32
+        }  # fmt: skip
+
+    @staticmethod
+    def prepare(jpeg):
+        return ocelia_native.decode_jpeg(jpeg)
+
+    def states(self, chats, photos=None):
+        """The last token's state for each chat."""
+        inputs = self.processor(text=chats, images=photos, padding=True, return_tensors="pt")
+        return self.whole.model(**inputs.to(DEVICE)).last_hidden_state[:, -1]
+
+    def chat(self, content):
+        return self.CHAT.format(instruction="Represent the user's input.", content=content)
+
+    def images(self, photos):
+        return self.states([self.chat(self.PHOTO)] * len(photos), photos)
+
+    def texts(self, texts):
+        return self.states([self.chat(t) for t in texts])
+
+
 def load(name: str):
-    return OpenClip(name) if name.startswith("laion") else Siglip(name)
+    kinds = {"laion": OpenClip, "mexma": Mexma, "qwen3_vl": Qwen}
+    return next((k for start, k in kinds.items() if name.startswith(start)), Siglip)(name)
 
 
 def _unit(features) -> np.ndarray:
@@ -85,14 +200,18 @@ def embed_images(model, jpegs, batch: int = 32) -> tuple[list[str], np.ndarray]:
     """Unit vectors for (id, JPEG bytes) pairs."""
 
     def prepare(jpeg):
+        if isinstance(model, Qwen):
+            return model.prepare(jpeg)
         return ocelia_native.preprocess(ocelia_native.decode_jpeg(jpeg), **model.spec)
 
     ids, out = [], []
     with ThreadPoolExecutor(4) as pool:
         for chunk in batched(jpegs, batch):
             ids += [i for i, _ in chunk]
-            pixels = np.stack(list(pool.map(prepare, [jpeg for _, jpeg in chunk])))
-            out.append(_unit(model.images(torch.from_numpy(pixels).to(DEVICE))))
+            photos = list(pool.map(prepare, [jpeg for _, jpeg in chunk]))
+            if not isinstance(model, Qwen):
+                photos = torch.from_numpy(np.stack(photos)).to(DEVICE)
+            out.append(_unit(model.images(photos)))
     return ids, np.concatenate(out)
 
 
