@@ -33,6 +33,25 @@ method {
   success = "At 512 numbers and 100,000 other photos, every locale's interval lies wholly above −0.01."
 }
 
+results {
+  finding = """
+    The hypothesis fails, narrowly. With 100,000 other photos, 512 numbers cost Portuguese 0.011 [0.008, 0.014], which is over the limit set beforehand. Italian touches the limit. The mean over 12 languages falls by only 0.002, and Hindi, Japanese and Korean even gain a little.
+
+    768 numbers pass the same test in every language: no interval reaches below −0.004. From 384 down, most languages lose clearly.
+
+    The size of the library matters far more than the length of the vector. The same queries score 0.766 among 2,433 photos, 0.506 with 100,000 others and 0.408 with 398,477 others. Scores from our small test say little about a large camera roll.
+    """
+  decision = """
+    Plan for 768 numbers per photo, or 77 MB per 100,000 photos at 8 bits. Return to 512, which would save 26 MB, once the small models exist and can be tested at that length themselves. Report search among 100,000 other photos beside the small test from now on.
+    """
+  limits {
+    "Some of the other photos may fit a caption as well as its own photo does, and they count as wrong here. So part of the fall in a large library is not a real failure. Nobody has looked at how much."
+    "PD12M photos are not a camera roll. Someone's own photos resemble each other more, which may need longer vectors."
+    "The vectors were shortened after training. A model trained to give short vectors may lose less."
+    "This measures So400m, not a model small enough for a phone."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/012-vector-length/run.py"
   seed = 1

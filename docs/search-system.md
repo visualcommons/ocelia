@@ -41,4 +41,5 @@ Ocelia ships no quality or sensitivity model. Each is a field like any other.
 1. Whether an album name or text in a photo can meet a place condition. A screenshot of a Kyoto map has no coordinates, so rule 1 hides it from “Kyoto”.
 2. Reading text in photos. Platforms differ, so Ocelia cannot assume a built-in reader. First measure how many photos hold text, in which scripts, and how often people search for it.
 3. Object detection. Photo vectors already find many objects. Measure what they miss, such as small ones, before adding a detector.
-4. The length of photo vectors, the training loss, and whether one vector per photo is enough. These come before the final choice of photo and text models.
+4. The training loss, and whether one vector per photo is enough. These come before the final choice of photo and text models. The length is 768 numbers for now (experiment 012).
+5. Search quality in large libraries. The best model tested falls from 0.766 to 0.506 when 100,000 other photos join the 2,433 test photos (experiment 012). How much of that is real failure is unknown.

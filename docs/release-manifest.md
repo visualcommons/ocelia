@@ -67,7 +67,7 @@ Illustrative only. Every value is a placeholder.
   "heads": [
     {
       "name": "image_embedding",
-      "dim": 512,
+      "dim": 768,
       "dtype": "f32",
       "metric": "cosine",
       "input": [256, 256],
@@ -76,7 +76,7 @@ Illustrative only. Every value is a placeholder.
     },
     {
       "name": "text",
-      "dim": 512,
+      "dim": 768,
       "dtype": "f32",
       "metric": "cosine",
       "file": "text.onnx",
