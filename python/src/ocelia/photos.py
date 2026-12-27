@@ -41,12 +41,18 @@ def listed() -> list[tuple[str, str]]:
     return [(str(i), str(url)) for i, url in out]
 
 
-def download(count: int) -> None:
+def smaller(jpeg: bytes) -> bytes:
     import ocelia_native
+
+    return ocelia_native.shrink_jpeg(jpeg, SHORT, QUALITY)
+
+
+def download(items, folder, count: int, change=smaller, connections: int = 48) -> None:
+    """Fetches (id, address) pairs in order until `count` photos are packed in `folder`."""
     import urllib3
 
     web = urllib3.PoolManager(
-        maxsize=48, timeout=20, retries=2, headers={"User-Agent": "dataset-client"}
+        maxsize=connections, timeout=20, retries=2, headers={"User-Agent": "dataset-client"}
     )
 
     decoding = Semaphore(4)  # A decoded original takes up to 12 MB.
@@ -56,16 +62,16 @@ def download(count: int) -> None:
             reply = web.request("GET", item[1])
             if reply.status == 200:
                 with decoding:
-                    return item[0], ocelia_native.shrink_jpeg(reply.data, SHORT, QUALITY)
+                    return item[0], change(reply.data)
         except (urllib3.exceptions.HTTPError, ValueError):
             pass  # Gone, or not a JPEG. The next photo takes its place.
         return item[0], None
 
-    FOLDER.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     have, start = 0, time.time()
-    with ThreadPoolExecutor(48) as pool:
-        for number, chunk in enumerate(batched(listed(), PACK)):
-            index = FOLDER / f"{number:04}.json"
+    with ThreadPoolExecutor(connections) as pool:
+        for number, chunk in enumerate(batched(items, PACK)):
+            index = folder / f"{number:04}.json"
             if not index.exists():
                 rows, offset = [], 0
                 with index.with_suffix(".bin").open("wb") as pack:
@@ -117,4 +123,4 @@ def read(index) -> list[tuple[str, bytes]]:
 
 
 if __name__ == "__main__":
-    squares() if sys.argv[1] == "squares" else download(int(sys.argv[1]))
+    squares() if sys.argv[1] == "squares" else download(listed(), FOLDER, int(sys.argv[1]))

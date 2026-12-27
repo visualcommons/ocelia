@@ -1,20 +1,24 @@
 """Phone photo libraries from YFCC100M, for an interim test set. See docs/test-set.md.
 
 `python -m ocelia.rolls` lists every openly licensed photo of each owner who has enough phone
-photos, and resumes where it stopped. Nothing it writes belongs in the repository.
+photos, and resumes where it stopped. `python -m ocelia.rolls <count>` then downloads that many
+phone photos. Nothing they write belongs in the repository.
 """
 
 import csv
 import io
 import json
 import re
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from itertools import batched
 from threading import Lock
 from urllib.parse import unquote_plus
 
-from ocelia import data
+import numpy as np
+
+from ocelia import data, photos
 
 FOLDER = data.CACHE / "rolls"
 SOURCE = (
@@ -42,7 +46,33 @@ def phone(row: dict) -> bool:
     return bool(PHONE.search(unquote_plus(row["capturedevice"] or "")))
 
 
-def main() -> None:
+def libraries() -> dict[str, list[dict]]:
+    """Every listed owner with their phone photos, oldest first."""
+    out = {}
+    for path in sorted(FOLDER.glob("*.jsonl")):
+        for line in path.open():
+            library = json.loads(line)
+            mine = [p for p in library["photos"] if phone(p)]
+            out[library["owner"]] = sorted(mine, key=lambda p: (p["datetaken"], p["photoid"]))
+    return out
+
+
+def chosen() -> list[tuple[str, str]]:
+    """(id, address) of phone photos, whole libraries at a time, owners in a fixed random order."""
+    owners = libraries()
+    order = np.random.default_rng(1).permutation(sorted(owners))
+    return [(p["photoid"], p["downloadurl"]) for o in order for p in owners[o]]
+
+
+def checked(jpeg: bytes) -> bytes:
+    """The photo as it is, if it is a whole JPEG. A removed photo may return another image."""
+    import ocelia_native
+
+    ocelia_native.decode_jpeg(jpeg)
+    return jpeg
+
+
+def listing() -> None:
     import urllib3
 
     web = urllib3.PoolManager(
@@ -89,4 +119,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:]:
+        photos.download(chosen(), FOLDER / "photos", int(sys.argv[1]), checked, connections=12)
+    else:
+        listing()
