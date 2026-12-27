@@ -186,7 +186,9 @@ class Qwen:
         return self.states([self.chat(self.PHOTO)] * len(photos), photos)
 
     def texts(self, texts):
-        return self.states([self.chat(t) for t in texts])
+        """In small parts, as this model needs far more memory per text than the others."""
+        chats = [self.chat(t) for t in texts]
+        return torch.cat([self.states(list(part)) for part in batched(chats, 32)])
 
 
 def load(name: str):
