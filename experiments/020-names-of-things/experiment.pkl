@@ -1,0 +1,46 @@
+amends "../Experiment.pkl"
+
+import "../Sources.pkl"
+
+title = "020: Do short names of things fix short queries?"
+
+context {
+  question = "Does the small text model find more phone photos with short queries once it has read the names of 47,000 things in every language?"
+  why = """
+    In experiment 019 the small model trailed its teacher by 0.098 on short queries, most of all on receipts, fireworks and Halloween costumes, which its training captions rarely mention. A likely cause is missing words, and nobody has tested it. Wikidata holds the names and synonyms of common things, written by people in all 13 locales, for anyone to use.
+    """
+  hypothesis = """
+    The names close at least a third of the gap to the teacher on short queries, 0.03 or more, and cost less than 0.01 on full descriptions.
+    """
+}
+
+method {
+  models {
+    Sources.siglip2_so400m_512
+    Sources.mexma_siglip2
+    Sources.qwen3_vl_reranker
+  }
+  data {
+    Sources.wikidata_names
+    Sources.pd12m
+    Sources.localized_narratives
+    Sources.tatoeba_sentences
+    Sources.tatoeba_links
+    Sources.yfcc_albums
+    Sources.xm3600_captions
+    Sources.xm3600_images
+  }
+  steps {
+    "List the Wikidata entries that have pages in at least 20 Wikimedia projects and an English name in lower case, which leaves out most people and places. The test queries played no part in this choice."
+    "Keep names and synonyms of at most 4 words and 40 characters, without digits. The target of each is the averaged teacher's vector of the English name."
+    "Add them to the training text of experiment 018, repeated until about a fifth of each language's texts are names. Keep the tokenizer, model size and 15,000 steps."
+    "Repeat experiment 019's test on phone photos with 60 short queries, and experiment 018's test on web photos with full descriptions."
+  }
+  metric = "On phone photos, the share of the first ten that match. On web photos, nDCG@10. Both per language, with paired differences."
+  success = "On phone photos the mean over 12 languages rises by at least 0.03 with an interval wholly above zero. On web photos the mean falls by less than 0.01."
+}
+
+reproduce {
+  command = "uv run --project python --group lab python experiments/020-names-of-things/run.py"
+  seed = 1
+}

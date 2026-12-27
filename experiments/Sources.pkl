@@ -62,6 +62,12 @@ localized_narratives = new Experiment.Source {
   revision = "a3ad02e46a9916f3fa513a9bdf8eeb4e3d6e4d108688ac3a6d7440e80b917f92"
   licence = "CC-BY-4.0"
 }
+wikidata_names = new Experiment.Source {
+  name = "Wikidata names and synonyms of 47,435 common things"
+  url = "https://www.wikidata.org/w/api.php?action=wbgetentities"
+  revision = "c4ddf9aab38e068bbc992fa5b147732a64282acc9a969bc903dbe3e43975787e"
+  licence = "CC0-1.0"
+}
 tatoeba_sentences = new Experiment.Source {
   name = "Tatoeba sentences"
   url = "https://downloads.tatoeba.org/exports/sentences.tar.bz2"
