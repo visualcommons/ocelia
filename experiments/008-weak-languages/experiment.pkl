@@ -37,6 +37,27 @@ method {
   success = "Each of the three cut languages loses at least 0.03, with an interval wholly below zero, and more than any language that was not cut."
 }
 
+results {
+  finding = """
+    The hypothesis is wrong. Without two thirds of their text, German lost 0.007, Japanese lost 0.024 and Russian gained 0.010. What was removed was everyday sentences, so more of those would not rescue Korean. The number of translated captions stayed the same for all, about 33,000 per language, and remains untested.
+
+    Two other causes show clearly:
+
+    - The teacher is weak in some languages. The same Hindi queries score 0.309 as written and 0.632 in English. Japanese and Chinese also gain more than 0.1. The student avoids most of this, because it learns from the English vectors.
+    - Hindi queries say less about their photos. Even in English they score lowest of all, so no text model can bring Hindi level with French on this test.
+
+    Neither explains Korean and Arabic. Their queries work well in English, yet the student reaches only 67% and 69% of that. German, Italian and Russian are not far above, at 70% to 72%. Korean also has the most word pieces that training rarely showed, 10.5% of them. The student falls short everywhere, even in English (82%), and the weak languages are the far end of that.
+    """
+  decision = """
+    Do not collect more everyday sentences. Experiment 010 tests more translated captions for Korean, Hindi and Arabic.
+    """
+  limits {
+    "Machine translation makes mistakes, so the English route understates how much a query says. The first Arabic query, a rooster and a hen, came out as “Dick and Ferb”."
+    "Changing the text also changed the shared table of word pieces. That may explain the small gains of Portuguese and French, which were not cut."
+    "Each model was trained once, for 15,000 steps. Differences near 0.01 could be the luck of a training run."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/008-weak-languages/run.py"
   seed = 1

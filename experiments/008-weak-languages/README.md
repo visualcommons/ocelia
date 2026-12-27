@@ -37,8 +37,61 @@ Data:
 
 ## Results
 
-Not run yet.
+The hypothesis is wrong. Without two thirds of their text, German lost 0.007, Japanese lost 0.024 and Russian gained 0.010. What was removed was everyday sentences, so more of those would not rescue Korean. The number of translated captions stayed the same for all, about 33,000 per language, and remains untested.
+
+Two other causes show clearly:
+
+- The teacher is weak in some languages. The same Hindi queries score 0.309 as written and 0.632 in English. Japanese and Chinese also gain more than 0.1. The student avoids most of this, because it learns from the English vectors.
+- Hindi queries say less about their photos. Even in English they score lowest of all, so no text model can bring Hindi level with French on this test.
+
+Neither explains Korean and Arabic. Their queries work well in English, yet the student reaches only 67% and 69% of that. German, Italian and Russian are not far above, at 70% to 72%. Korean also has the most word pieces that training rarely showed, 10.5% of them. The student falls short everywhere, even in English (82%), and the weak languages are the far end of that.
+
+**Where each language loses, nDCG@10**
+
+| Locale | Teacher | Teacher, query put into English | Student | Student's share of the English route | Training texts | Query pieces seen fewer than 20 times in training |
+| --- | --- | --- | --- | --- | --- | --- |
+| ar | 0.718 | 0.770 | 0.529 [0.518, 0.541] | 69% | 80,999 | 4.1% |
+| de | 0.891 | 0.911 | 0.655 [0.645, 0.665] | 72% | 132,938 | 4.1% |
+| en | 0.775 | 0.775 | 0.635 [0.624, 0.646] | 82% | 1,548,454 | 0.1% |
+| es | 0.840 | 0.835 | 0.644 [0.634, 0.653] | 77% | 132,805 | 4.0% |
+| fr | 0.881 | 0.889 | 0.694 [0.684, 0.703] | 78% | 132,956 | 3.2% |
+| hi | 0.309 | 0.632 | 0.426 [0.416, 0.437] | 67% | 46,219 | 2.6% |
+| it | 0.885 | 0.898 | 0.650 [0.640, 0.660] | 72% | 132,581 | 4.7% |
+| ja | 0.680 | 0.849 | 0.663 [0.653, 0.674] | 78% | 132,875 | 2.5% |
+| ko | 0.780 | 0.828 | 0.559 [0.548, 0.570] | 67% | 44,336 | 10.5% |
+| pt | 0.842 | 0.851 | 0.655 [0.644, 0.666] | 77% | 132,560 | 4.2% |
+| ru | 0.889 | 0.898 | 0.631 [0.620, 0.642] | 70% | 132,441 | 1.7% |
+| zh-Hans | 0.701 | 0.809 | 0.711 [0.701, 0.721] | 88% | 110,819 | 5.4% |
+| zh-Hant | 0.699 | 0.809 | 0.716 [0.706, 0.726] | 89% | 110,819 | 6.1% |
+
+**Taking text away from German, Japanese and Russian, nDCG@10**
+
+| Locale | Training texts | Left after the cut | Full text | After the cut | Difference |
+| --- | --- | --- | --- | --- | --- |
+| ar | 80,999 | 80,999 | 0.529 | 0.525 | -0.004 [-0.011, 0.003] |
+| de | 132,938 | 44,530 | 0.655 | 0.649 | -0.007 [-0.014, 0.000] |
+| en | 1,548,454 | 1,548,454 | 0.635 | 0.638 | 0.003 [-0.002, 0.008] |
+| es | 132,805 | 132,805 | 0.644 | 0.649 | 0.005 [-0.001, 0.011] |
+| fr | 132,956 | 132,956 | 0.694 | 0.702 | 0.008 [0.002, 0.014] |
+| hi | 46,219 | 46,219 | 0.426 | 0.426 | -0.000 [-0.006, 0.005] |
+| it | 132,581 | 132,581 | 0.650 | 0.652 | 0.001 [-0.005, 0.007] |
+| ja | 132,875 | 44,467 | 0.663 | 0.639 | -0.024 [-0.032, -0.016] |
+| ko | 44,336 | 44,336 | 0.559 | 0.560 | 0.001 [-0.006, 0.008] |
+| pt | 132,560 | 132,560 | 0.655 | 0.670 | 0.014 [0.008, 0.021] |
+| ru | 132,441 | 44,033 | 0.631 | 0.641 | 0.010 [0.002, 0.018] |
+| zh-Hans | 110,819 | 110,819 | 0.711 | 0.708 | -0.003 [-0.010, 0.003] |
+| zh-Hant | 110,819 | 110,819 | 0.716 | 0.716 | -0.000 [-0.007, 0.006] |
+
+**Decision.** Do not collect more everyday sentences. Experiment 010 tests more translated captions for Korean, Hindi and Arabic.
+
+**Limits**
+
+- Machine translation makes mistakes, so the English route understates how much a query says. The first Arabic query, a rooster and a hen, came out as “Dick and Ferb”.
+- Changing the text also changed the shared table of word pieces. That may explain the small gains of Portuguese and French, which were not cut.
+- Each model was trained once, for 15,000 steps. Differences near 0.01 could be the luck of a training run.
 
 ## Reproduce
 
 `uv run --project python --group lab python experiments/008-weak-languages/run.py` with seed 1.
+
+Ran at commit `1e58a6df0ee4` on AMD Ryzen 7 7800X3D 8-Core Processor, AMD Radeon RX 7900 XT, Linux.
