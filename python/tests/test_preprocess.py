@@ -50,3 +50,16 @@ def test_jpeg_matches_libjpeg_turbo(subsampling):
     smooth.save(file, "JPEG", quality=90, subsampling=subsampling)
     got = ocelia_native.decode_jpeg(file.getvalue())
     assert np.array_equal(got, np.asarray(Image.open(file)))
+
+
+def test_shrinking_sets_the_short_side_and_never_enlarges():
+    frame = np.zeros((600, 900, 3), np.uint8)
+    frame[:, :450] = 200
+    source = io.BytesIO()
+    Image.fromarray(frame).save(source, "JPEG", quality=95)
+    small = ocelia_native.decode_jpeg(ocelia_native.shrink_jpeg(source.getvalue(), 384, 90))
+    assert small.shape == (384, 576, 3)
+    assert abs(int(small[100, 100, 0]) - 200) <= 2
+    assert small[100, 500, 0] <= 2
+    same = ocelia_native.decode_jpeg(ocelia_native.shrink_jpeg(source.getvalue(), 700, 90))
+    assert same.shape == (600, 900, 3)

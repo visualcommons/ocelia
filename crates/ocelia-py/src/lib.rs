@@ -1,12 +1,13 @@
 //! Python bindings for training and evaluation: JPEG decoding through `gamut`,
 //! and the same preprocessing the runtime uses.
 
-use gamut_core::{DecodeImage, ImageBuf, Rgb8};
-use gamut_jpeg::JpegDecoder;
+use gamut_core::{DecodeImage, Dimensions, EncodeImage, ImageBuf, ImageRef, Rgb8};
+use gamut_jpeg::{JpegDecoder, JpegEncoder};
 use numpy::{PyArray1, PyArray3, PyArrayMethods, PyReadonlyArray3, PyUntypedArrayMethods};
 use ocelia_preprocess::{Filter, Fit, Spec};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
+use pyo3::types::PyBytes;
 
 fn invalid(e: impl std::fmt::Display) -> PyErr {
     PyValueError::new_err(e.to_string())
@@ -58,8 +59,47 @@ fn preprocess<'py>(
     PyArray1::from_vec(py, out).reshape([3, size, size])
 }
 
+/// Re-encodes a JPEG with its short side at `short` pixels. A smaller one keeps its size.
+#[pyfunction]
+fn shrink_jpeg<'py>(
+    py: Python<'py>,
+    jpeg: &[u8],
+    short: usize,
+    quality: u8,
+) -> PyResult<Bound<'py, PyBytes>> {
+    let run = || -> Result<Vec<u8>, String> {
+        let image: ImageBuf<Rgb8> = JpegDecoder::new()
+            .decode_image(jpeg)
+            .map_err(|e| e.to_string())?;
+        let (width, height) = (image.width() as usize, image.height() as usize);
+        let least = width.min(height).max(1);
+        let to = |side: usize| {
+            if least <= short {
+                side
+            } else {
+                (side * short + least / 2) / least
+            }
+        };
+        let (w, h) = (to(width), to(height));
+        let rgb = image.into_samples();
+        let small = ocelia_preprocess::resize(&rgb, width, height, w, h, Filter::Bilinear)
+            .map_err(|e| e.to_string())?;
+        let size = Dimensions::new(w as u32, h as u32).map_err(|e| e.to_string())?;
+        let view = ImageRef::<Rgb8>::new(&small, size).map_err(|e| e.to_string())?;
+        let mut out = Vec::new();
+        JpegEncoder::new()
+            .with_quality(quality)
+            .encode_image(view, &mut out)
+            .map_err(|e| e.to_string())?;
+        Ok(out)
+    };
+    let out = py.detach(run).map_err(invalid)?;
+    Ok(PyBytes::new(py, &out))
+}
+
 #[pymodule]
 fn ocelia_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(decode_jpeg, m)?)?;
+    m.add_function(wrap_pyfunction!(shrink_jpeg, m)?)?;
     m.add_function(wrap_pyfunction!(preprocess, m)?)
 }
