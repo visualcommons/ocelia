@@ -1,0 +1,40 @@
+amends "../Experiment.pkl"
+
+import "../Sources.pkl"
+
+title = "016: Can one photo space take each language's best text teacher?"
+
+context {
+  question = "Can SigLIP 2's text model supply the languages where MEXMA-SigLIP 2 is weaker, while every language searches the same photo vectors?"
+  why = """
+    In experiment 013 MEXMA-SigLIP 2 gained much in Hindi, Japanese and Chinese and lost a little in English, Spanish, Portuguese and Italian. A phone stores one vector per photo, so every language must search the same photo space. MEXMA-SigLIP 2 was built on SigLIP 2 So400m at 512 pixels. In the 13 weight tensors compared, its photo model differs from that one by 0.5% at most, so both text models may fit the same photos. If they do, each small text model can copy whichever teacher is better in its languages.
+    """
+  hypothesis = """
+    Yes. With the best text teacher per language, no language is worse than So400m, the teacher used so far, and the mean stays at least as high as MEXMA-SigLIP 2's.
+    """
+}
+
+method {
+  models {
+    Sources.siglip2_so400m
+    Sources.siglip2_so400m_512
+    Sources.mexma_siglip2
+  }
+  data {
+    Sources.xm3600_captions
+    Sources.xm3600_images
+  }
+  steps {
+    "Take MEXMA-SigLIP 2's vectors of the test photos. Every search below uses these photos."
+    "Search them with the captions' vectors from MEXMA-SigLIP 2, from SigLIP 2 So400m at 512 pixels, and with the average of the two."
+    "For each language, pick the best of the three on the tuning photos. Score the pick on the reporting photos, which played no part in the choice."
+    "Compare the photo vectors of the two models directly."
+  }
+  metric = "nDCG@10 per locale and its mean over 12 languages, with paired differences on the same queries."
+  success = "With the pick, no counted language is below So400m of experiment 001 with an interval wholly below zero, and the mean is no lower than MEXMA-SigLIP 2's."
+}
+
+reproduce {
+  command = "uv run --project python --group lab python experiments/016-two-text-teachers/run.py"
+  seed = 1
+}

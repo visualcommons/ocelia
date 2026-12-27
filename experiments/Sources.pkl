@@ -15,6 +15,7 @@ siglip2_b32 = hf("google/siglip2-base-patch32-256", "94dffa8cb1179de3e03f091dbc3
 siglip2_b16 = hf("google/siglip2-base-patch16-256", "3f9f96cb90da5dbc758b01813f2f6f1aee24c1ab", "Apache-2.0", "WebLI, licences unknown")
 siglip2_l16 = hf("google/siglip2-large-patch16-256", "787800c8990e6f058423089178e718139608408c", "Apache-2.0", "WebLI, licences unknown")
 siglip2_so400m = hf("google/siglip2-so400m-patch14-384", "e8e487298228002f3d8a82e0cd5c8ea9c567f57f", "Apache-2.0", "WebLI, licences unknown")
+siglip2_so400m_512 = hf("google/siglip2-so400m-patch16-512", "ceea1cba8130d8271436da4828633198c176a775", "Apache-2.0", "WebLI, licences unknown")
 siglip_b16_multilingual = hf("google/siglip-base-patch16-256-multilingual", "8952a4eafcde3cb7ab46b1dd629b33f8784ca9c6", "Apache-2.0", "WebLI, licences unknown")
 laion_xlmr_b32 = hf("laion/CLIP-ViT-B-32-xlm-roberta-base-laion5B-s13B-b90k", "506d40eb551f4801a1c27fc20a31c7b8f590deda", "MIT", "LAION-5B, licences unknown")
 
