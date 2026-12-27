@@ -38,8 +38,41 @@ Data:
 
 ## Results
 
-Not run yet.
+The hypothesis holds. With 64,000 to 68,000 more captions each, Korean gains 0.035, and Arabic and Hindi gain 0.025. All three intervals lie wholly above zero, and no other language loses.
+
+With experiments 008 and 009 this settles most of the question of why some languages struggle. It is not a lack of everyday sentences, nor a lack of room in the model. The model needs text that describes photos.
+
+The nine other languages counted in the mean also rose, by 0.007 on average, though their text did not change. So part of each gain, about that much, may come from the shared model or from luck, and not from the captions of that language.
+
+**Search with three times the captions in Arabic, Hindi and Korean, nDCG@10**
+
+| Locale | Training texts before | After | Before | With more captions | Gain |
+| --- | --- | --- | --- | --- | --- |
+| ar (more text) | 80,999 | 144,637 | 0.529 | 0.554 [0.543, 0.565] | 0.025 [0.017, 0.032] |
+| de | 132,938 | 132,938 | 0.655 | 0.655 [0.645, 0.665] | -0.000 [-0.007, 0.006] |
+| en | 1,548,454 | 1,548,454 | 0.635 | 0.638 [0.627, 0.649] | 0.003 [-0.002, 0.008] |
+| es | 132,805 | 132,805 | 0.644 | 0.656 [0.647, 0.666] | 0.013 [0.007, 0.019] |
+| fr | 132,956 | 132,956 | 0.694 | 0.699 [0.689, 0.708] | 0.005 [-0.000, 0.011] |
+| hi (more text) | 46,219 | 110,222 | 0.426 | 0.451 [0.440, 0.462] | 0.025 [0.018, 0.031] |
+| it | 132,581 | 132,581 | 0.650 | 0.655 [0.645, 0.665] | 0.005 [-0.001, 0.011] |
+| ja | 132,875 | 132,875 | 0.663 | 0.675 [0.664, 0.686] | 0.012 [0.005, 0.018] |
+| ko (more text) | 44,336 | 112,301 | 0.559 | 0.594 [0.583, 0.605] | 0.035 [0.027, 0.043] |
+| pt | 132,560 | 132,560 | 0.655 | 0.668 [0.657, 0.678] | 0.012 [0.006, 0.019] |
+| ru | 132,441 | 132,441 | 0.631 | 0.643 [0.632, 0.654] | 0.012 [0.005, 0.019] |
+| zh-Hans | 110,819 | 110,819 | 0.711 | 0.714 [0.704, 0.724] | 0.003 [-0.004, 0.009] |
+| zh-Hant | 110,819 | 110,819 | 0.716 | 0.723 [0.713, 0.733] | 0.007 [0.001, 0.013] |
+
+**Decision.** Translate more captions for every language before training a text model for release. Machine time is the only cost.
+
+**Limits**
+
+- Korean, at 0.594, still trails most languages, and Hindi queries say little about their photos (experiment 008). More captions narrow the gap and do not close it.
+- Whether the gain continues beyond 100,000 captions per language is unmeasured.
+- Test queries are full descriptions, much like the added captions. The gain on short queries may be smaller.
+- Each model was trained once.
 
 ## Reproduce
 
 `uv run --project python --group lab python experiments/010-more-captions/run.py train` with seed 1.
+
+Ran at commit `67a0db340421` on AMD Ryzen 7 7800X3D 8-Core Processor, AMD Radeon RX 7900 XT, Linux.

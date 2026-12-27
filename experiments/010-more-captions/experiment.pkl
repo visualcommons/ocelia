@@ -38,6 +38,25 @@ method {
   success = "Each of the three gains 0.02 or more, with an interval wholly above zero, and no other language loses 0.01 or more."
 }
 
+results {
+  finding = """
+    The hypothesis holds. With 64,000 to 68,000 more captions each, Korean gains 0.035, and Arabic and Hindi gain 0.025. All three intervals lie wholly above zero, and no other language loses.
+
+    With experiments 008 and 009 this settles most of the question of why some languages struggle. It is not a lack of everyday sentences, nor a lack of room in the model. The model needs text that describes photos.
+
+    The nine other languages counted in the mean also rose, by 0.007 on average, though their text did not change. So part of each gain, about that much, may come from the shared model or from luck, and not from the captions of that language.
+    """
+  decision = """
+    Translate more captions for every language before training a text model for release. Machine time is the only cost.
+    """
+  limits {
+    "Korean, at 0.594, still trails most languages, and Hindi queries say little about their photos (experiment 008). More captions narrow the gap and do not close it."
+    "Whether the gain continues beyond 100,000 captions per language is unmeasured."
+    "Test queries are full descriptions, much like the added captions. The gain on short queries may be smaller."
+    "Each model was trained once."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/010-more-captions/run.py train"
   seed = 1
