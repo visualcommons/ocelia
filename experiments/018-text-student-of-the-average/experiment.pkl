@@ -1,0 +1,44 @@
+amends "../Experiment.pkl"
+
+import "../Sources.pkl"
+
+title = "018: Does the small text model improve with the averaged teacher?"
+
+context {
+  question = "How much better does the small text model search when it copies the averaged teacher instead of So400m?"
+  why = """
+    Experiment 016 raised the teacher's mean from 0.766 to 0.865. That does not have to reach the small model. It learns from the teacher's vectors of English sentences only, and in English the average gained just 0.032. This decides whether the small models change teacher.
+    """
+  hypothesis = """
+    The small model gains at least 0.02 nDCG@10 on the mean, less than its teacher gained.
+    """
+}
+
+method {
+  models {
+    Sources.siglip2_so400m
+    Sources.siglip2_so400m_512
+    Sources.mexma_siglip2
+  }
+  data {
+    Sources.pd12m
+    Sources.localized_narratives
+    Sources.tatoeba_sentences
+    Sources.tatoeba_links
+    Sources.xm3600_captions
+    Sources.xm3600_images
+  }
+  steps {
+    "Take the training text, tokenizer, model size and 15,000 steps of experiment 010."
+    "For each English sentence, compute the text vectors of MEXMA-SigLIP 2 and SigLIP 2 So400m at 512 pixels, and average them. This average is the target for the sentence and all its translations."
+    "Train the model again from random weights, and round it to 8 bits."
+    "Search MEXMA-SigLIP 2's vectors of the reporting photos, and compare with experiment 010's model on So400m's photo vectors."
+  }
+  metric = "nDCG@10 per locale and its mean over 12 languages, with paired differences on the same queries."
+  success = "The mean rises by at least 0.02, and no counted language falls with an interval wholly below zero."
+}
+
+reproduce {
+  command = "uv run --project python --group lab python experiments/018-text-student-of-the-average/run.py"
+  seed = 1
+}
