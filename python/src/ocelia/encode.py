@@ -96,7 +96,7 @@ class Mexma:
     def __init__(self, name: str):
         from safetensors.torch import load_file
         from transformers import (
-            AutoTokenizer,
+            PreTrainedTokenizerFast,
             SiglipVisionConfig,
             SiglipVisionModel,
             XLMRobertaConfig,
@@ -129,7 +129,10 @@ class Mexma:
             part.load_state_dict(mine)
             part.to(DEVICE, torch.bfloat16).eval()
         self.words, self.pool, self.photo = parts.values()
-        self.tokenizer = AutoTokenizer.from_pretrained(path)
+        # Straight from the file: the automatic loader offers to run the repository's code.
+        self.tokenizer = PreTrainedTokenizerFast(
+            tokenizer_file=f"{path}/tokenizer.json", pad_token="<pad>"
+        )
         self.spec = {"size": 512, **SIGLIP}
 
     def images(self, pixels):
