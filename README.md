@@ -14,8 +14,6 @@ One backbone, run once per photo, feeds these heads:
 | Text tower      | A vector in the same space, from text in any supported language            |
 | Face detection  | Boxes, landmarks and a score per face                                      |
 | Face embedding  | A vector per detected face                                                 |
-| Quality         | A technical quality score (blur, exposure, noise, closed eyes)             |
-| Sensitivity     | An advisory score for content a viewer may not want on screen              |
 
 Pure functions work on those outputs and hold no state:
 
@@ -38,7 +36,7 @@ It is not an ML framework and not a vector database. It also carries no types fr
 | The release manifest and its verification                      | Sync, encryption and access control                        |
 | Known-answer conformance checks                                | Identifiers for assets, faces and people                   |
 | kNN ranking, fusion, clustering, grouping, best-of             | Persisting user corrections and turning them into constraints |
-| Clustering constants, fixed per release                        | Lexical search and its index                               |
+| Clustering constants, fixed per release                        | The keyword index, and the text and labels that go in it   |
 | Evaluation harness and published results                       | Opt-in policy, consent and what runs when                  |
 | Deterministic and accelerated execution paths                  | UI, review queues and every user-facing word               |
 |                                                                | Fetching weights, pinning a release, scheduling, thermals  |
@@ -62,7 +60,7 @@ let report = engine.conformance_check()?;     // exact, within tolerance, or fai
 let frame = Frame::rgb8(width, height, &pixels)?;
 let analysis: Analysis = engine.analyze(&frame, &AnalyzeOptions::default())?;
 // analysis.embedding, analysis.faces[i].{bbox, landmarks, score, embedding},
-// analysis.quality, analysis.sensitivity, analysis.release
+// analysis.release
 
 let query: Vector = engine.encode_text("鎌倉の海", Lang::Ja)?;
 
@@ -104,6 +102,8 @@ Bit-exact results across x86 and ARM are a hypothesis. See [docs/risks.md](docs/
 ## Documents
 
 - [docs/risks.md](docs/risks.md): what could sink the project, and the mitigation for each risk.
+- [docs/search-system.md](docs/search-system.md): what a search does, from query to results, and who does what.
+- [docs/test-set.md](docs/test-set.md): what a realistic test set must hold.
 - [docs/search-quality.md](docs/search-quality.md): how retrieval quality is measured, across languages.
 - [docs/runtime-and-pipelines.md](docs/runtime-and-pipelines.md): the runtime, batching, versioning, tiers and what a host must do.
 - [docs/release-manifest.md](docs/release-manifest.md): the per-release manifest.

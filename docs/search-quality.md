@@ -8,7 +8,7 @@ A multilingual search can look good on average and be useless in one language. A
 
 ## Metrics
 
-Every quality metric is reported for **lexical**, **semantic** and **hybrid** runs, over the same queries. Lexical search is the host's. The harness ships a reference lexical baseline so that hybrid can be measured. A host reruns lexical and hybrid with its own lexical index.
+Every quality metric is reported for **lexical**, **semantic** and **hybrid** runs, over the same queries. Ocelia splits and matches the words, and the host stores the index ([search-system.md](search-system.md)). What the test photos and queries must cover is in [test-set.md](test-set.md).
 
 | Metric             | Definition                                                                                | Cut-off    |
 | ------------------ | ----------------------------------------------------------------------------------------- | ---------- |
@@ -58,7 +58,7 @@ Default word boundaries (UAX #29) are not adequate for Chinese and Japanese and 
 
 ### Candidate Strategies
 
-Each is an experiment. None is chosen. The lexical rows concern the reference baseline and advice to hosts. Ocelia does not own lexical search.
+Each is an experiment. None is chosen. Ocelia owns the lexical rows too, except for storing the index.
 
 | Layer             | Candidates                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- |

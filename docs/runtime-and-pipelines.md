@@ -12,7 +12,7 @@ The runtime path is chosen by what an output is for, not by platform.
 
 | Class         | Outputs                                                                              | Why                                         |
 | ------------- | ------------------------------------------------------------------------------------ | ------------------------------------------- |
-| Deterministic | Image and face embeddings, face boxes that feed clustering, quality and sensitivity scores | Compared, stored, shared between devices    |
+| Deterministic | Image and face embeddings, face boxes that feed clustering | Compared, stored, shared between devices    |
 | Ephemeral     | Boxes for display, any output only a person reads                                    | Never recomputed for comparison             |
 
 A host may treat any output as ephemeral. It may treat an output as deterministic only when the device passed the known-answer check exactly.
@@ -90,8 +90,8 @@ One backbone serves every core feature. Zero-shot tags reuse the image–text em
 | Text and similarity search | Image embedding, text tower, `rank`, `fuse_rrf` | Core          |
 | Zero-shot tags             | Image embedding, text tower              | Core                |
 | Near-duplicates            | Image embedding, `group_near_duplicates` | Core                |
-| Best shot of a group       | Quality, `best_of`                       | Core                |
-| Sensitivity flag           | Sensitivity head                         | Core                |
+| Best shot of a group       | `best_of`, over a score the app supplies | Core                |
+| Quality, sensitivity and other labels | None. The app supplies them as fields ([search-system.md](search-system.md)) | Not a model |
 | Faces and people           | Face detection, face embedding, `cluster_faces` | Core if it fits, else Optional. Blocked until licence-clean training data exists |
 | Object boxes, recognised text, captions | Not planned                 | Out of scope for now |
 

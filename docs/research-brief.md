@@ -24,7 +24,7 @@ There is no retrieval metric implementation, no query set, no multilingual bench
 
 **An image is analysed once; text is encoded on every query.** A host may share image outputs between devices that pass the known-answer check exactly. So image analysis and query encoding are priced apart. The text tower's latency and size matter on every device; the backbone's matter at indexing time.
 
-**Semantic search ranks and never filters.** A host narrows by structured terms first. Similarity orders what is left and is fused with the lexical ranking. Every measure is reported for lexical, semantic and hybrid runs.
+**Semantic search ranks and never filters.** Conditions read from the query narrow the library first ([search-system.md](search-system.md)). Similarity orders what is left and is fused with the lexical ranking. Every measure is reported for lexical, semantic and hybrid runs.
 
 **The weights have to be publishable under Apache-2.0.** Licences are checked before quality. A candidate that fails the licence rules ([release-manifest.md](release-manifest.md#licence-rules)) is not measured. The first adopter already refused several well-known picks for this reason. Its records state that MobileCLIP's weights are research-only, the InsightFace detector and recogniser weights are non-commercial, and YOLOv10 is AGPL-3.0.
 
@@ -56,7 +56,6 @@ These are names to check, not choices. **No weight licence below has been verifi
 | Multilingual image–text   | jina-clip and nomic-embed-vision checkpoints; multilingual OpenCLIP checkpoints |
 | Face detection            | None known that passes. Candidate permissive detectors are to be listed after a licence survey |
 | Face embedding            | None known that passes. Training in-project on synthetic or consented data is the default plan |
-| Quality and sensitivity   | Heads trained in-project over the backbone, on licence-clean labels        |
 
 ## Order of work
 
