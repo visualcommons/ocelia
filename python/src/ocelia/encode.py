@@ -1,5 +1,6 @@
 """Runs a teacher over images and text. Preprocessing is always `ocelia-preprocess`."""
 
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from itertools import batched
 
@@ -207,11 +208,20 @@ def embed_images(model, jpegs, batch: int = 32) -> tuple[list[str], np.ndarray]:
             return model.prepare(jpeg)
         return ocelia_native.preprocess(ocelia_native.decode_jpeg(jpeg), **model.spec)
 
+    def ready(pool):
+        """Each batch of photos, with the next one being prepared while the GPU works."""
+        waiting = deque()
+        for chunk in batched(jpegs, batch):
+            waiting.append(([i for i, _ in chunk], [pool.submit(prepare, j) for _, j in chunk]))
+            if len(waiting) > 2:
+                yield waiting.popleft()
+        yield from waiting
+
     ids, out = [], []
     with ThreadPoolExecutor(4) as pool:
-        for chunk in batched(jpegs, batch):
-            ids += [i for i, _ in chunk]
-            photos = list(pool.map(prepare, [jpeg for _, jpeg in chunk]))
+        for names, jobs in ready(pool):
+            ids += names
+            photos = [job.result() for job in jobs]
             if not isinstance(model, Qwen):
                 photos = torch.from_numpy(np.stack(photos)).to(DEVICE)
             out.append(_unit(model.images(photos)))
