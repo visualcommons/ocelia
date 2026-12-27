@@ -42,7 +42,8 @@ if not path.exists():
     shape = (len(english) + len(new), old.shape[1])
     out = np.lib.format.open_memmap(path.with_suffix(".part"), "w+", np.float16, shape)
     for start in range(0, len(old), 65_536):
-        out[start : start + 65_536] = old[start : start + 65_536]
+        stop = min(start + 65_536, len(old))
+        out[start:stop] = old[start:stop]
     out[len(old) :] = both
     out.flush()
     path.with_suffix(".part").rename(path)
