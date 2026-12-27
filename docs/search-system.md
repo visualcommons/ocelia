@@ -11,7 +11,7 @@ One person's camera roll: phone photos and screenshots, 100,000 or more, on phon
 1. **Interpret.** Split the query into conditions (place, time, person, type, any field the app declares) and a remainder that describes how the photo looks.
 2. **Filter.** Keep only photos that meet every condition.
 3. **Match.** Rank what is left by the photo vectors and by keywords, then merge the two rankings.
-4. **Re-rank (open).** Reorder the first 100 or so with a stronger comparison. In experiment 001 the right photo was in the teacher's first 100 for 97% of queries and first for 64%, so there is room. How much of it a re-ranker can use is unmeasured.
+4. **Re-rank (open).** Reorder the first 100 or so with a stronger comparison. In experiment 001 the right photo was in the teacher's first 100 for 97% of queries and first for 64%, so there is room. A re-ranker far too large for a phone raised the mean by 0.066 on 30 photos (experiment 014). It waits until the teacher is settled.
 5. **Return** the photos together with the interpretation.
 
 ## Who does what

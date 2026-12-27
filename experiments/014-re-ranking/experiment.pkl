@@ -32,6 +32,25 @@ method {
   success = "The mean rises by at least 0.05, and no language falls with an interval wholly below zero."
 }
 
+results {
+  finding = """
+    The hypothesis holds. Reordering 30 photos raises the mean from 0.763 to 0.829, or 0.066. The right photo comes first for 73% of queries instead of 63%. No language falls with an interval wholly below zero.
+
+    Most of the gain is where So400m is weak: 0.202 in Simplified Chinese, 0.173 in Hindi and 0.129 in Japanese. English gains nothing that 100 queries can show. A better teacher helps the same languages without any work at search time (experiment 013), so the two gains probably overlap.
+
+    This re-ranker judged 39,000 photos in 41 minutes on a desktop graphics card. That is about 16 a second, or 2 seconds for 30 photos. On a phone it would be far slower.
+    """
+  decision = """
+    Do not build a re-ranker now. Fix the teacher first, then repeat this test on top of it. Re-ranking stays an open step in the search pipeline.
+    """
+  limits {
+    "100 queries per language leave intervals of about 0.05 to 0.08 either way."
+    "The re-ranker has 2 billion parameters. What a small one could add is unmeasured."
+    "It can only reorder the 30 photos it is given. For 6% of queries the right photo was not among them."
+    "Queries are full descriptions. Short ones leave a re-ranker less to compare."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/014-re-ranking/run.py"
   seed = 1
