@@ -71,12 +71,16 @@ class Texts:
         return torch.from_numpy(out)
 
 
-def distil_loss(student: torch.Tensor, teacher: torch.Tensor, temperature: float = 0.05):
-    """Match each target vector, and match how each text relates to the rest of the batch."""
+def distil_loss(student, teacher, others=None, temperature: float = 0.05):
+    """Match each target vector, and match how each item relates to `others`.
+
+    `others` are teacher vectors. By default they are those of the batch itself.
+    """
+    others = teacher if others is None else others
     point = 1 - (student * teacher).sum(-1).mean()
     relation = F.kl_div(
-        F.log_softmax(student @ teacher.T / temperature, dim=-1),
-        F.softmax(teacher @ teacher.T / temperature, dim=-1),
+        F.log_softmax(student @ others.T / temperature, dim=-1),
+        F.softmax(teacher @ others.T / temperature, dim=-1),
         reduction="batchmean",
     )
     return point + relation
@@ -91,13 +95,30 @@ def train(
     *,
     steps: int,
     batch: int = 1024,
-    rate: float = 1e-3,
     seed: int = 1,
     every: int = 2000,
 ) -> list[dict]:
+    """Trains a text student. See `fit`."""
+
+    def backward(step):
+        rows = texts.by_length(texts.draw(np.random.default_rng((seed, step)), batch))
+        teacher = torch.from_numpy(targets[texts.target[rows]].astype(np.float32)).cuda()
+        with torch.autocast("cuda", torch.bfloat16):
+            parts = [model(texts.batch(part).cuda()) for part in np.array_split(rows, CHUNKS)]
+        loss = distil_loss(torch.cat(parts).float(), teacher)
+        loss.backward()
+        return loss.detach()
+
+    return fit(model, backward, folder, evaluate, steps=steps, every=every)
+
+
+def fit(
+    model: nn.Module, backward, folder: Path, evaluate, *, steps: int, every: int, rate=1e-3
+) -> list[dict]:
     """Trains, scores every `every` steps, keeps the best, and resumes from a checkpoint.
 
-    `evaluate` returns scores on the tuning photos. `mean` among them decides which is best.
+    `backward` adds the gradients of one step and returns its loss. `evaluate` returns scores
+    on the tuning photos, and `mean` among them decides which weights are best.
     """
     folder.mkdir(parents=True, exist_ok=True)
     checkpoint = folder / "last.pt"
@@ -124,17 +145,12 @@ def train(
 
     started, total, since = time.time(), 0.0, done
     for step in range(done, steps):
-        rows = texts.by_length(texts.draw(np.random.default_rng((seed, step)), batch))
-        teacher = torch.from_numpy(targets[texts.target[rows]].astype(np.float32)).cuda()
-        with torch.autocast("cuda", torch.bfloat16):
-            parts = [model(texts.batch(part).cuda()) for part in np.array_split(rows, CHUNKS)]
-        loss = distil_loss(torch.cat(parts).float(), teacher)
         optimiser.zero_grad(set_to_none=True)
-        loss.backward()
+        loss = backward(step)
         nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimiser.step()
         scheduler.step()
-        total += loss.detach()
+        total += loss
         if (step + 1) % every == 0 or step + 1 == steps:
             model.eval()
             record = {
@@ -157,7 +173,7 @@ def train(
     return history
 
 
-def quantise(model: TextStudent) -> int:
+def quantise(model: nn.Module) -> int:
     """Rounds every weight matrix to int8 per row, in place. Returns the size in bytes.
 
     Each row keeps one float32 scale. Vectors and biases stay float32.
