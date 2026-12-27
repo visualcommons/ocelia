@@ -33,6 +33,26 @@ method {
   success = "The mean over 12 languages and Arabic both rise, with intervals wholly above zero."
 }
 
+results {
+  finding = """
+    The hypothesis fails. The new small model finds 84.2% matches against 83.0% for the old one. The gain of 0.012 has an interval that includes zero, and so does Arabic's gain of 0.038.
+
+    Its teacher improved by 0.077 on the same test (experiment 017), and little of that reached the small model. It now trails its teacher by 0.098, where the old model trailed its own by 0.033.
+
+    The gap is widest on things that the training captions rarely mention. Fireworks score 0.36 against the teacher's 1.00, receipts 0.26 against 0.74, and Halloween costumes 0.38 against 0.90. They improved a little and stay the worst.
+
+    So full descriptions and short queries need different things. A better teacher helped with the first. For the second, the small model lacks words.
+    """
+  decision = """
+    Keep the averaged teacher, which costs nothing here and helps much on full descriptions. The next step for the text model is training text: short names of everyday things in every language.
+    """
+  limits {
+    "The judge is a model that accepted 7 of 34 mismatches in experiment 015."
+    "60 queries leave intervals of about 0.05 either way for a single language."
+    "That missing words cause the gap is a likely explanation, not a tested one. Training on such words would test it."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/019-new-text-student-on-phones/run.py"
   seed = 1
