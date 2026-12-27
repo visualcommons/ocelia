@@ -7,12 +7,13 @@
 import csv
 import io
 import json
+import re
 import sys
 
 import numpy as np
 import torch
 
-from ocelia import data, distil, encode, experiment, rolls, student, vision
+from ocelia import corpus, data, distil, encode, experiment, rolls, student, vision
 
 SEED, TOP, LABELS = 1, 10, 240
 JUDGE = "qwen3_vl_reranker"
@@ -118,6 +119,12 @@ def sheets() -> None:
         page.save(FOLDER / f"sheet-{sheet // 24:02}.jpg", quality=85)
 
 
+def seen(query: str) -> int:
+    """How many of the million English training captions hold the query's words."""
+    word = re.compile(rf"\b{re.escape(query.rstrip('s'))}s?\b", re.IGNORECASE)
+    return sum(bool(word.search(caption)) for caption in corpus.english(1_000_000))
+
+
 def report() -> None:
     found = json.loads((FOLDER / "found.json").read_text())
     scores = json.loads((FOLDER / "scores.json").read_text())
@@ -156,9 +163,10 @@ def report() -> None:
         },
         {
             "title": "Hardest and easiest queries for the small text model, mean of 12 languages",
-            "columns": ["Query", *MODELS.values()],
+            "columns": ["Query", *MODELS.values(), "Training captions with it, per million"],
             "rows": [
-                [queries[i]["en"], *(f"{per_query[n][i]:.2f}" for n in MODELS)]
+                [queries[i]["en"], *(f"{per_query[n][i]:.2f}" for n in MODELS),
+                 f"{seen(queries[i]['en']):,}"]
                 for i in [*order[:10], *order[-5:]]
             ],
         },
