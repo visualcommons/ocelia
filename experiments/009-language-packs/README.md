@@ -14,7 +14,7 @@ A smaller model per language would shorten the download, if it is as good. Only 
 
 1. Take the 64,000-piece, 12-layer model for all languages from experiment 004.
 2. Train one of about half its size, with 32,000 pieces and 6 layers, on the same text for the same 15,000 steps.
-3. Train four packs of that smaller shape: Korean, Hindi, Arabic and German, each with English. Each has its own word pieces and trains for 8,000 steps, which shows it each language over three times as often as the shared models saw it.
+3. Train four packs of that smaller size: Korean, Hindi, Arabic and German, each with English. Each has its own 16,000 pieces and 10 layers. (The plan was 32,000 pieces and 6 layers, but the Korean text is too small to fill such a table. This was changed before any pack was trained.) Each trains for 8,000 steps, which shows it each language over three times as often as the shared models saw it.
 4. For the smaller models, keep the weights that score best on the tuning photos. Round all to 8 bits and search the reporting photos.
 
 **Metric.** nDCG@10 per language, with paired differences on the same queries.

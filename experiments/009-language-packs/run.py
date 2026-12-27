@@ -26,10 +26,10 @@ half, half_size = finish(setup, "009-all", depth=6, steps=15_000, best=True)
 rows, english, sizes = [], [], []
 for locale, title in PACKS.items():
     setup = distil.Setup(
-        TEACHER, 32_000, f"009-{locale}",
+        TEACHER, 16_000, f"009-{locale}",
         lambda pairs, locale=locale: {loc: pairs[loc] for loc in ("en", locale)},
     )  # fmt: skip
-    pack, size = finish(setup, f"009-{locale}", depth=6, steps=8_000, every=1_000, best=True)
+    pack, size = finish(setup, f"009-{locale}", depth=10, steps=8_000, every=1_000, best=True)
     sizes.append(size)
     for loc, out in ((locale, rows), ("en", english)):
         out.append([
