@@ -147,6 +147,20 @@ class Mexma:
         return self.pool(states, tokens["attention_mask"] == 0)
 
 
+def _whole_patch(conv: torch.nn.Conv3d) -> torch.nn.Module:
+    """The same layer as a matrix product, for a convolution that sees one patch at a time.
+
+    With many patches, AMD's convolution library fails and warns of wrong results.
+    """
+    assert conv.kernel_size == conv.stride
+    weight = conv.weight.flatten(1)
+    linear = torch.nn.Linear(weight.shape[1], weight.shape[0], dtype=weight.dtype)
+    linear.weight, linear.bias = torch.nn.Parameter(weight), conv.bias
+    layer = torch.nn.Sequential(torch.nn.Flatten(1), linear)
+    layer.weight = linear.weight  # The model reads its data type from here.
+    return layer
+
+
 class Qwen:
     """Qwen3-VL as an embedding model: the state of the last token of a chat.
 
@@ -164,6 +178,8 @@ class Qwen:
 
         path = data.model_path(name, ["*.json", "*.jinja", "*.txt", "model.safetensors"])
         whole = Qwen3VLForConditionalGeneration.from_pretrained(path, dtype=torch.bfloat16)
+        patches = whole.model.visual.patch_embed
+        patches.proj = _whole_patch(patches.proj)
         self.whole = whole.to(DEVICE).eval()
         self.processor = AutoProcessor.from_pretrained(path, padding_side="left")
         self.processor.image_processor.size = {
