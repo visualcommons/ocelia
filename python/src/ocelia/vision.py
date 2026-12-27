@@ -135,4 +135,4 @@ def train(name, source, vectors, rows, evaluate, *, steps, batch=256, seed=1, ev
 
 @torch.inference_mode()
 def embed(model, pixels: torch.Tensor) -> np.ndarray:
-    return np.concatenate([model(p.cuda()).float().cpu().numpy() for p in pixels.split(128)])
+    return np.concatenate([model(p.cuda().float()).cpu().numpy() for p in pixels.split(128)])

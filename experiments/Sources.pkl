@@ -42,6 +42,9 @@ pd12m = new Experiment.Source {
   revision = "867988b01138799b89d3ffdd5b4f7e1455951f32"
   licence = "CDLA-Permissive-2.0"
 }
+pd12m_photos = (pd12m) {
+  name = "PD12M photos, public domain or CC0"
+}
 localized_narratives = new Experiment.Source {
   name = "Localized Narratives, Open Images part"
   url = "https://storage.googleapis.com/localized-narratives/annotations/open_images_train_v6_captions.jsonl"
