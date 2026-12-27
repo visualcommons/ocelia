@@ -1,0 +1,44 @@
+amends "../Experiment.pkl"
+
+import "../Sources.pkl"
+
+title = "010: Do three times as many translated captions lift the weak languages?"
+
+context {
+  question = "Do Arabic, Hindi and Korean search better when the model trains on about 100,000 translated captions in each, instead of 33,000?"
+  why = """
+    Experiment 008 showed that everyday sentences are not what these languages lack. Captions describe photos, as the queries do, and every language has had the same 33,000 or so. If more captions help here, they should help every language, and the remedy is machine time rather than new sources.
+    """
+  hypothesis = """
+    Each of the three gains at least 0.02 nDCG@10. The other languages stay where they are.
+    """
+}
+
+method {
+  models {
+    Sources.siglip2_so400m
+    Sources.madlad
+    Sources.m2m100
+    Sources.labse
+  }
+  data {
+    Sources.pd12m
+    Sources.localized_narratives
+    Sources.tatoeba_sentences
+    Sources.tatoeba_links
+    Sources.xm3600_captions
+    Sources.xm3600_images
+  }
+  steps {
+    "Translate 70,000 further English captions into Arabic, Hindi and Korean with MADLAD-400. M2M100 checks each one or stands in for it, with the similarity thresholds of experiment 003."
+    "Add them to the training text, and train the 64,000-piece model again for 15,000 steps."
+    "Search the reporting photos and compare with the model of experiment 004, which had the same training without the additions."
+  }
+  metric = "nDCG@10 per locale, with paired differences on the same queries."
+  success = "Each of the three gains 0.02 or more, with an interval wholly above zero, and no other language loses 0.01 or more."
+}
+
+reproduce {
+  command = "uv run --project python --group lab python experiments/010-more-captions/run.py train"
+  seed = 1
+}
