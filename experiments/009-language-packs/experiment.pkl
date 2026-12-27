@@ -1,0 +1,42 @@
+amends "../Experiment.pkl"
+
+import "../Sources.pkl"
+
+title = "009: Would one small text model per language search better?"
+
+context {
+  question = "Does a text model for one language plus English search better than a model of the same size, or twice the size, for all 13 locales?"
+  why = """
+    A smaller model per language would shorten the download, if it is as good. Only the text model would be split. Every pack is trained towards the same teacher vectors, so all packs would search the same photo index. A library with photos from around the world is therefore no obstacle: the pack follows the language a person types, not what their photos show. The cost is in operation, with more models to train, test and ship, and a second pack for people who search in two languages besides English.
+    """
+  hypothesis = """
+    At the same size, a pack beats the model for all languages by at least 0.02 nDCG@10. It also matches the model of twice its size.
+    """
+}
+
+method {
+  models {
+    Sources.siglip2_so400m
+  }
+  data {
+    Sources.pd12m
+    Sources.localized_narratives
+    Sources.tatoeba_sentences
+    Sources.tatoeba_links
+    Sources.xm3600_captions
+    Sources.xm3600_images
+  }
+  steps {
+    "Take the 64,000-piece, 12-layer model for all languages from experiment 004."
+    "Train one of about half its size, with 32,000 pieces and 6 layers, on the same text for the same 15,000 steps."
+    "Train four packs of that smaller shape: Korean, Hindi, Arabic and German, each with English. Each has its own word pieces and trains for 8,000 steps, which shows it each language over three times as often as the shared models saw it."
+    "For the smaller models, keep the weights that score best on the tuning photos. Round all to 8 bits and search the reporting photos."
+  }
+  metric = "nDCG@10 per language, with paired differences on the same queries."
+  success = "In at least three of the four languages, the pack gains 0.02 or more over the small shared model with an interval wholly above zero, and its difference to the large one is not wholly below zero."
+}
+
+reproduce {
+  command = "uv run --project python --group lab python experiments/009-language-packs/run.py"
+  seed = 1
+}

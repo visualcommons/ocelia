@@ -1,0 +1,43 @@
+amends "../Experiment.pkl"
+
+import "../Sources.pkl"
+
+title = "008: Why do some languages search worse?"
+
+context {
+  question = "Do Korean, Arabic and Hindi fall behind because of too little training text, because of the queries themselves, or because of the teacher?"
+  why = """
+    The student of experiment 005 keeps 100% of its teacher's quality in Chinese and 66% in Korean. Each possible cause needs a different remedy: more text, a different teacher, or nothing at all if the test queries are simply vague. Korean and Hindi have a third of the text that German has, but that is a pattern and not yet proof.
+    """
+  hypothesis = """
+    Too little text is the main cause. Give German, Japanese and Russian only as much as Korean has, and each loses at least 0.03 nDCG@10.
+    """
+}
+
+method {
+  models {
+    Sources.siglip2_so400m
+    Sources.madlad
+  }
+  data {
+    Sources.pd12m
+    Sources.localized_narratives
+    Sources.tatoeba_sentences
+    Sources.tatoeba_links
+    Sources.xm3600_captions
+    Sources.xm3600_images
+  }
+  steps {
+    "Translate every query into English and give it to the teacher. A low score here means the query says too little about its photo. The student learns to imitate this route, so it is also the student's practical ceiling."
+    "Count how often the word pieces of the queries occur in the training text."
+    "Train the 64,000-piece model of experiment 004 again for 15,000 steps, with German, Japanese and Russian cut to the same number of human-written sentences as Korean. Nothing else changes."
+    "Search the reporting photos with both models."
+  }
+  metric = "nDCG@10 per locale. Traditional Chinese queries are the Simplified ones converted by software."
+  success = "Each of the three cut languages loses at least 0.03, with an interval wholly below zero, and more than any language that was not cut."
+}
+
+reproduce {
+  command = "uv run --project python --group lab python experiments/008-weak-languages/run.py"
+  seed = 1
+}
