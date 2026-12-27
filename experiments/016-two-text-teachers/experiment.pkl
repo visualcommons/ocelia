@@ -34,6 +34,24 @@ method {
   success = "With the pick, no counted language is below So400m of experiment 001 with an interval wholly below zero, and the mean is no lower than MEXMA-SigLIP 2's."
 }
 
+results {
+  finding = """
+    The hypothesis holds, but the best choice is not one teacher per language. It is the average of both. Averaging the two models' text vectors scores 0.865 on the mean, against 0.823 for MEXMA-SigLIP 2 alone and 0.766 for So400m. It wins in every language but Hindi, where MEXMA-SigLIP 2 alone is 0.007 better.
+
+    Every language is now clearly above So400m, including the four that lost in experiment 013. English rises from 0.775 to 0.807 and Spanish from 0.840 to 0.874.
+
+    One assumption was wrong. The two photo models are close in their weights but not in their vectors: the same photo gets a similarity of 0.79 on average. The text models still fit both. MEXMA-SigLIP 2's photos are also the better ones: SigLIP 2's text scores 0.807 on them and 0.767 on its own.
+    """
+  decision = """
+    MEXMA-SigLIP 2's photo vectors and the average of both text models are the new candidate teacher. Confirm them on phone photos and short queries before training on them (experiment 017).
+    """
+  limits {
+    "The small text model learns from the teacher's vectors of English sentences, whatever language it reads. So its gain should follow the English gain of 0.032 more than the gains of 0.1 to 0.3 elsewhere."
+    "The test photos come from the web and the queries are full descriptions."
+    "The average gives both models equal weight. No other weights were tried."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/016-two-text-teachers/run.py"
   seed = 1
