@@ -49,3 +49,13 @@ Ocelia ships no quality or sensitivity model. Each is a field like any other.
 9. Private training data. The release manifest names every dataset and its licence. A private dataset needs a rule for what the manifest says about it, and it still needs the permission of the people in it.
 10. Which languages get a text model of their own, and what someone gets who searches in a language outside their pack.
 11. Training text about what phones hold. The million captions used so far describe a public-domain archive, and the small text model misses receipts, fireworks and selfies, which are rare in it (experiment 015). Adding a million Wikidata names did not help and cost 0.021 on full descriptions, though they took more of the training than intended (experiment 020). An openly licensed or private source of such captions is still needed.
+
+## Needed from people
+
+Nobody has promised a date for these. Work that does not depend on them goes on.
+
+| What | Why | Smallest useful amount |
+| --- | --- | --- |
+| Captions or photos of everyday phone life, such as receipts, selfies, screenshots and fireworks, with permission to train on them | The training captions rarely mention these, and short searches for them do worst (experiments 015, 019) | Unknown. A first few thousand captions would show whether it helps (assumed) |
+| Photos from real libraries to test on | Web photos cannot settle a choice of model | See the [test set requirements](test-set.md) |
+| A native speaker's check of the Traditional Chinese queries | They were written or converted by software | The 60 short queries of experiment 015 |

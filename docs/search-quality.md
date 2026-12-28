@@ -31,6 +31,17 @@ Every quality metric is reported for **lexical**, **semantic** and **hybrid** ru
 2. The 95% interval is a paired bootstrap over queries, 10,000 resamples, with a recorded seed. Ties break by id. A query with no relevant asset enters only the false-result rate.
 3. Device metrics come from real devices, each named in the run. An emulator supplies none.
 
+### Accepting a teacher
+
+A teacher whose training data is undisclosed is acceptable only if it wins by more than one measure, not only on the test it was picked by. It must beat the previous teacher, on the mean and without a clear loss in any language, on:
+
+1. Full descriptions among a few thousand photos.
+2. Short queries on phone photos.
+3. Full descriptions in a large library of 100,000 other photos or more.
+4. Finding the text for a photo, which shows that photos and texts fit together both ways.
+
+The averaged teacher passes 1 and 2 (experiments 016, 017). Experiment 021 tests 3 and 4. The choice of these four is the agent's proposal.
+
 ## Languages
 
 The required set below is the first adopter's shipped locales. Adding a locale adds a row here and a query set. A release reports every row.
