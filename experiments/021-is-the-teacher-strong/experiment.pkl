@@ -34,6 +34,27 @@ method {
   success = "The mean over 12 languages rises in all three tables, and no locale has an interval wholly below zero in any of them."
 }
 
+results {
+  finding = """
+    The hypothesis holds. The averaged teacher beats So400m in all three tables, and in every locale each interval lies wholly above zero.
+
+    In a large library its lead is wider than in the small test. With 100,000 other photos it scores 0.679 against 0.506, a lead of 0.173, where experiment 016 found 0.099 among 2,433 photos. It still falls a long way, from 0.865 to 0.679.
+
+    It finds a photo's own text for 80.7% of photos against 72.0%. So its photos and texts fit together in both directions.
+
+    English gains least: 0.046 in the large library and 0.018 from photo to text. Hindi gains much and stays the weakest at 0.357.
+    """
+  decision = """
+    Keep the averaged teacher. With experiments 016 and 017 it has now won all four tests in docs/search-quality.md, which meets the maintainer's condition for a teacher whose training data is undisclosed.
+    """
+  limits {
+    "Three of the four tests use the same web photos and descriptions, so they are not fully independent. Only the test on phone photos uses others."
+    "The training data of MEXMA-SigLIP 2 is undisclosed, so it may contain these test photos or descriptions. That would flatter it, and nothing here can rule it out."
+    "Some of the other photos may fit a description as well as its own photo does, and they count as wrong."
+    "A first run left out no near-copies because of a mistake in the script. It was fixed and run again. No mean moved by more than 0.001."
+  }
+}
+
 reproduce {
   command = "uv run --project python --group lab python experiments/021-is-the-teacher-strong/run.py"
   seed = 1

@@ -40,7 +40,7 @@ A teacher whose training data is undisclosed is acceptable only if it wins by mo
 3. Full descriptions in a large library of 100,000 other photos or more.
 4. Finding the text for a photo, which shows that photos and texts fit together both ways.
 
-The averaged teacher passes 1 and 2 (experiments 016, 017). Experiment 021 tests 3 and 4. The choice of these four is the agent's proposal.
+The averaged teacher passes all four (experiments 016, 017 and 021). In English it ties on the second, with a difference of −0.008 that includes zero. The choice of these four is the agent's proposal.
 
 ## Languages
 

@@ -42,7 +42,7 @@ Ocelia ships no quality or sensitivity model. Each is a field like any other.
 2. Reading text in photos. Platforms differ, so Ocelia cannot assume a built-in reader. First measure how many photos hold text, in which scripts, and how often people search for it.
 3. Object detection. Photo vectors already find many objects. Measure what they miss, such as small ones, before adding a detector.
 4. The training loss, and whether one vector per photo is enough. These come before the final choice of photo and text models. The length is 768 numbers for now (experiment 012).
-5. Search quality in large libraries. The best model tested falls from 0.766 to 0.506 when 100,000 other photos join the 2,433 test photos (experiment 012). How much of that is real failure is unknown.
+5. Search quality in large libraries. The averaged teacher falls from 0.865 to 0.679 when 100,000 other photos join the 2,433 test photos (experiments 016, 021). How much of that is real failure is unknown.
 6. When to return nothing. A similarity ranking always has a first photo, so “elephant” in a library without one still shows ten photos. A cut-off needs queries with no match to set it, which the interim test set does not have.
 7. The order when a query is only conditions, such as “mum last summer”. Nothing is left to rank by look. Newest first is the likely default.
 8. How names meet faces. Ocelia groups faces and the app names a group. When a correction merges or splits groups, the app must know which names to keep.
