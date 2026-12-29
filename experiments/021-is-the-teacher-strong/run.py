@@ -46,9 +46,10 @@ assert (ids == evaluation["old"]["ids"]).all()
 keep = experiment.reporting(ids)
 
 # The same other photos, in the same order, for both.
-copies = 0
+copies = np.zeros(len(vision.targets(PHOTOS["old"])), bool)
 for name, model in PHOTOS.items():
-    copies = copies | vision.familiar(vision.targets(model), evaluation[name]["images"])
+    copies |= vision.familiar(vision.targets(model), evaluation[name]["images"])
+print(f"{copies.sum()} left out as copies of test photos", flush=True)
 order = np.random.default_rng(SEED).permutation(np.flatnonzero(~copies))
 
 large, backwards = {}, {}
